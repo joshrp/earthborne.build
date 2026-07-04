@@ -39,6 +39,23 @@ export {
 } from "./dtos/sealed-deck-response.schema.ts";
 
 export {
+  type CampaignEnvelope,
+  CampaignEnvelopeSchema,
+  type DeckEnvelope,
+  DeckEnvelopeSchema,
+  type FolderEnvelope,
+  FolderEnvelopeSchema,
+  type SyncChangesResponse,
+  SyncChangesResponseSchema,
+  type SyncEntityType,
+  SyncEntityTypeSchema,
+  type SyncPushRequest,
+  SyncPushRequestSchema,
+  type SyncPushResponse,
+  SyncPushResponseSchema,
+} from "./dtos/sync.schema.ts";
+
+export {
   cardApproachIconOrder,
   cardApproachIcons,
   cardAspectRequirement,
