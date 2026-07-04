@@ -128,6 +128,27 @@ export interface SharedDeck {
   updated_at: string;
 }
 
+export interface SyncAccount {
+  id: string; // derived client-side from the username
+  token_hash: string; // sha256 of the client-derived token
+  next_seq: number;
+  created_at: string;
+  last_seen_at: string | null;
+}
+
+export interface SyncEntity {
+  account_id: string;
+  entity_type: string; // 'deck' | 'campaign' | 'folder'
+  entity_id: string;
+  revision: number;
+  seq: number;
+  deleted: number; // 0/1 tombstone flag
+  data: string | null; // JSON envelope as text; NULL when deleted
+  schema_version: number;
+  client_date_update: string | null;
+  updated_at: string;
+}
+
 export interface DB {
   pack: Pack;
   aspect: Aspect;
@@ -142,4 +163,6 @@ export interface DB {
   fan_made_project_info: FanMadeProjectInfo;
   app_metadata: AppMetadata;
   shared_deck: SharedDeck;
+  sync_account: SyncAccount;
+  sync_entity: SyncEntity;
 }

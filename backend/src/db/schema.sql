@@ -116,6 +116,27 @@ CREATE INDEX idx_card_set_id ON card(set_id);
 CREATE INDEX idx_card_type_id ON card(type_id);
 CREATE INDEX idx_card_aspect_id ON card(aspect_requirement_type);
 CREATE INDEX idx_card_code ON card(code);
+CREATE TABLE sync_account (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL,
+  next_seq INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  last_seen_at TEXT
+);
+CREATE TABLE sync_entity (
+  account_id TEXT NOT NULL REFERENCES sync_account(id) ON DELETE CASCADE,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  seq INTEGER NOT NULL,
+  deleted INTEGER NOT NULL DEFAULT 0,
+  data TEXT,
+  schema_version INTEGER NOT NULL,
+  client_date_update TEXT,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (account_id, entity_type, entity_id)
+);
+CREATE INDEX idx_sync_entity_account_seq ON sync_entity(account_id, seq);
 -- Dbmate schema migrations
 INSERT INTO "schema_migrations" (version) VALUES
   ('20260413000000'),
@@ -133,4 +154,5 @@ INSERT INTO "schema_migrations" (version) VALUES
   ('20260505000000'),
   ('20260505010000'),
   ('20260520000000'),
-  ('20260521000000');
+  ('20260521000000'),
+  ('20260704000000');
