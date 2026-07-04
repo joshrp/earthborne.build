@@ -13,6 +13,7 @@ import { createMetadataSlice } from "./slices/metadata";
 import { createRecommenderSlice } from "./slices/recommender";
 import { createSettingsSlice } from "./slices/settings";
 import { createSharingSlice } from "./slices/sharing";
+import { createSyncSlice } from "./slices/sync";
 import { createUISlice } from "./slices/ui";
 
 // biome-ignore lint/suspicious/noExplicitAny: safe.
@@ -28,6 +29,7 @@ const stateCreator = (...args: [any, any, any]) => ({
   ...createDeckEditsSlice(...args),
   ...createDeckCreateSlice(...args),
   ...createSharingSlice(...args),
+  ...createSyncSlice(...args),
   ...createDeckCollectionSlice(...args),
   ...createRecommenderSlice(...args),
 });

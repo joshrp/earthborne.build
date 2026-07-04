@@ -10,6 +10,7 @@ import type { MetadataSlice } from "./metadata.types";
 import type { RecommenderSlice } from "./recommender.types";
 import type { SettingsSlice } from "./settings.types";
 import type { SharingSlice } from "./sharing.types";
+import type { SyncSlice } from "./sync.types";
 import type { UISlice } from "./ui.types";
 
 export type StoreState = AppSlice &
@@ -24,4 +25,5 @@ export type StoreState = AppSlice &
   DeckCreateSlice &
   DeckCollectionSlice &
   SharingSlice &
+  SyncSlice &
   RecommenderSlice;

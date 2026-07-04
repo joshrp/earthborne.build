@@ -1,0 +1,112 @@
+import type { StateCreator } from "zustand";
+import { deriveSyncCredentials } from "@/utils/sync-credentials";
+import { dehydrate } from "../persist";
+import { ApiError } from "../services/requests/shared";
+import {
+  claimSyncAccount,
+  createServerProvider,
+} from "../services/sync-providers/server";
+import type { StoreState } from ".";
+import { SyncError, type SyncSlice, type SyncState } from "./sync.types";
+
+export function getInitialSyncState(): SyncState {
+  return {
+    enabled: false,
+    cursor: null,
+    synced: {},
+    status: "disabled",
+  };
+}
+
+export const createSyncSlice: StateCreator<StoreState, [], [], SyncSlice> = (
+  set,
+  get,
+) => ({
+  sync: getInitialSyncState(),
+
+  async createSyncAccount(username, password) {
+    const { accountId, token } = await deriveSyncCredentials(
+      username,
+      password,
+    );
+
+    try {
+      await claimSyncAccount(accountId, token);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        throw new SyncError("username_taken");
+      }
+      throw err;
+    }
+
+    set({ sync: connectedSyncState(username, accountId, token) });
+
+    // TODO(Task 2.6): run the first-sync merge here before persisting.
+
+    await dehydrate(get(), "app");
+  },
+
+  async linkSyncAccount(username, password) {
+    const { accountId, token } = await deriveSyncCredentials(
+      username,
+      password,
+    );
+
+    // GET account doubles as the login check: 401 = unknown username or wrong
+    // password. Never falls through to create.
+    try {
+      await createServerProvider({ accountId, token }).accountInfo();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        throw new SyncError("invalid_credentials");
+      }
+      throw err;
+    }
+
+    set({ sync: connectedSyncState(username, accountId, token) });
+
+    // TODO(Task 2.6): run the first-sync merge here before persisting.
+
+    await dehydrate(get(), "app");
+  },
+
+  async disableSync({ deleteRemote }) {
+    const { sync } = get();
+
+    if (
+      deleteRemote &&
+      sync.provider === "server" &&
+      sync.accountId &&
+      sync.token
+    ) {
+      await createServerProvider({
+        accountId: sync.accountId,
+        token: sync.token,
+      }).deleteAllRemote();
+    }
+
+    set({ sync: getInitialSyncState() });
+
+    await dehydrate(get(), "app");
+  },
+
+  // Stub: Task 2.4's SyncManager owns the real pull/apply/diff/push cycle and
+  // replaces this no-op.
+  async runSyncCycle() {},
+});
+
+function connectedSyncState(
+  username: string,
+  accountId: string,
+  token: string,
+): SyncState {
+  return {
+    ...getInitialSyncState(),
+    enabled: true,
+    provider: "server",
+    username,
+    accountId,
+    token,
+    status: "idle",
+  };
+}

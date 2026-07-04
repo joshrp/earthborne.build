@@ -30,6 +30,7 @@ import type { AppSlice } from "./app.types";
 import { makeLists } from "./lists";
 import { getInitialMetadata } from "./metadata";
 import type { Metadata } from "./metadata.types";
+import type { SyncState, SyncStatus } from "./sync.types";
 
 function getInitialAppState() {
   return {
@@ -496,6 +497,10 @@ function dataVersionKey(version: DataVersion) {
   });
 }
 
+function syncStatusFor(sync: Partial<SyncState> | undefined): SyncStatus {
+  return sync?.enabled ? "idle" : "disabled";
+}
+
 function mergeInitialState(
   initialState: StoreState,
   persistedState: Partial<StoreState> | undefined,
@@ -520,6 +525,16 @@ function mergeInitialState(
         ...persistedState?.settings?.lists,
         ...overrides?.settings?.lists,
       },
+    },
+    // Persistence strips the runtime sync fields; restore a sane status from
+    // the durable `enabled` flag rather than trusting a stale one.
+    sync: {
+      ...initialState.sync,
+      ...persistedState?.sync,
+      ...overrides?.sync,
+      status: syncStatusFor(overrides?.sync ?? persistedState?.sync),
+      lastSyncedAt: undefined,
+      lastError: undefined,
     },
   };
 

@@ -7,7 +7,7 @@ import { TabSync } from "./tab-sync";
 
 type AppState = Pick<
   StoreState,
-  "achievements" | "app" | "data" | "settings" | "sharing"
+  "achievements" | "app" | "data" | "settings" | "sharing" | "sync"
 >;
 
 type StorageType = "app" | "edits" | "metadata";
@@ -33,8 +33,17 @@ export const appStorage = makeStorageAdapter<AppState>(
     data: state.data,
     settings: state.settings,
     sharing: state.sharing,
+    sync: stripRuntimeSyncState(state.sync),
   }),
 );
+
+// The sync status/lastSyncedAt/lastError are runtime-only: a persisted
+// "error"/"syncing" would resurface on the next load even when nothing is
+// wrong. Keep only the durable fields.
+function stripRuntimeSyncState(sync: StoreState["sync"]): StoreState["sync"] {
+  const { status, lastSyncedAt, lastError, ...persisted } = sync;
+  return persisted as StoreState["sync"];
+}
 
 const editsStorage = makeStorageAdapter<EditsState>(
   "deckbuilder-edits",
