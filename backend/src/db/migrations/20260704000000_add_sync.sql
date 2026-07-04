@@ -15,7 +15,7 @@ CREATE TABLE sync_entity (
   revision INTEGER NOT NULL,          -- per-entity, starts at 1
   seq INTEGER NOT NULL,               -- account-scoped change sequence
   deleted INTEGER NOT NULL DEFAULT 0, -- tombstone
-  data TEXT,                          -- JSON envelope; NULL when deleted
+  data TEXT,                          -- JSON envelope, NULL when deleted
   schema_version INTEGER NOT NULL,    -- frontend persist VERSION at write time
   client_date_update TEXT,            -- entity's own date_update (LWW input)
   updated_at TEXT NOT NULL,
