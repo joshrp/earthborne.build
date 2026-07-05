@@ -1,5 +1,5 @@
 import type { Campaign, Deck, SyncEntityType } from "@earthborne-build/shared";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StoreApi } from "zustand";
 import { getMockStore } from "@/test/get-mock-store";
 import { fingerprintOf, type SyncEnvelope } from "../lib/sync-entities";
@@ -599,5 +599,129 @@ describe("SyncManager", () => {
       expect(state.sync.lastError).toBe("boom");
       expect(state.sync.synced["deck:d1"]).toBeUndefined();
     });
+  });
+
+  describe("first-sync merge", () => {
+    it("unions local and remote data in both directions", async () => {
+      const provider = new FakeProvider(true);
+
+      const remoteB = makeDeck("b", { name: "Remote B" });
+      const remoteC = makeDeck("c", { name: "Remote C", date_update: T2 });
+      provider.seed("deck", "b", deckEnvelope(remoteB), {
+        date_update: remoteB.date_update,
+      });
+      provider.seed("deck", "c", deckEnvelope(remoteC), { date_update: T2 });
+
+      const localA = makeDeck("a", { name: "Local A" });
+      const localC = makeDeck("c", { name: "Local C", date_update: T1 });
+      putDeck(store, localA);
+      putDeck(store, localC);
+
+      const { manager } = makeManager(store, provider);
+      await manager.firstSyncMerge();
+
+      const state = store.getState();
+      // Remote-only entity applied; local-only entity pushed.
+      expect(state.data.decks.b).toEqual(remoteB);
+      expect(provider.get("deck", "a")).toBeDefined();
+      // Collision: remote is newer -> remote wins, divergent local preserved.
+      expect(state.data.decks.c.name).toBe("Remote C");
+      const copies = conflictedCopies(state);
+      expect(copies).toHaveLength(1);
+      expect(copies[0].name).toBe("Local C (conflicted copy)");
+      // The copy is pushed by the follow-up cycle.
+      expect(provider.get("deck", String(copies[0].id))).toBeDefined();
+      // The remote replica's deck c was not overwritten.
+      expect(provider.get("deck", "c")?.revision).toBe(1);
+
+      const syncedKeys = Object.keys(state.sync.synced).sort();
+      expect(syncedKeys).toEqual([
+        "deck:a",
+        "deck:b",
+        "deck:c",
+        `deck:${copies[0].id}`,
+      ]);
+      expect(state.sync.cursor).not.toBeNull();
+    });
+
+    it("keeps newer local content on collision and pushes it over the remote", async () => {
+      const provider = new FakeProvider(true);
+      const remoteC = makeDeck("c", { name: "Remote C", date_update: T1 });
+      provider.seed("deck", "c", deckEnvelope(remoteC), { date_update: T1 });
+
+      const localC = makeDeck("c", { name: "Local C", date_update: T2 });
+      putDeck(store, localC);
+
+      const { manager } = makeManager(store, provider);
+      await manager.firstSyncMerge();
+
+      const state = store.getState();
+      expect(state.data.decks.c.name).toBe("Local C");
+      expect(conflictedCopies(state)).toHaveLength(0);
+
+      // Pushed with the remote revision as base (race-safe on CAS).
+      const remoteData = provider.get("deck", "c");
+      expect(remoteData?.revision).toBe(2);
+      expect((remoteData?.data as { deck: Deck }).deck.name).toBe("Local C");
+      expect(state.sync.synced["deck:c"]?.revision).toBe("2");
+    });
+
+    it("re-pushes local data over a remote tombstone (union keeps data)", async () => {
+      const provider = new FakeProvider(true);
+      const deck = makeDeck("c");
+      provider.seed("deck", "c", deckEnvelope(deck));
+      provider.seed("deck", "c", undefined, { deleted: true });
+
+      putDeck(store, deck);
+
+      const { manager } = makeManager(store, provider);
+      await manager.firstSyncMerge();
+
+      const state = store.getState();
+      expect(state.data.decks.c).toEqual(deck);
+      const remote = provider.get("deck", "c");
+      expect(remote?.deleted).toBe(false);
+      expect(remote?.revision).toBe(3);
+      expect(state.sync.synced["deck:c"]?.revision).toBe("3");
+    });
+  });
+});
+
+describe("connect flow atomicity", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("rolls back the sync slice when the first-sync merge fails", async () => {
+    const store = await getMockStore();
+
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/v2/sync/account")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ account_id: "x" }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ message: "merge pull failed" }), {
+          status: 500,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      store.getState().createSyncAccount("user", "hunter2hunter2"),
+    ).rejects.toThrow();
+
+    const sync = store.getState().sync;
+    expect(sync.enabled).toBe(false);
+    expect(sync.token).toBeUndefined();
+    expect(sync.accountId).toBeUndefined();
+    expect(sync.synced).toEqual({});
   });
 });

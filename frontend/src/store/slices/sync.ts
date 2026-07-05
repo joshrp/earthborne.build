@@ -40,11 +40,7 @@ export const createSyncSlice: StateCreator<StoreState, [], [], SyncSlice> = (
       throw err;
     }
 
-    set({ sync: connectedSyncState(username, accountId, token) });
-
-    // TODO(Task 2.6): run the first-sync merge here before persisting.
-
-    await dehydrate(get(), "app");
+    await connectAndMerge(set, get, username, accountId, token);
   },
 
   async linkSyncAccount(username, password) {
@@ -64,11 +60,7 @@ export const createSyncSlice: StateCreator<StoreState, [], [], SyncSlice> = (
       throw err;
     }
 
-    set({ sync: connectedSyncState(username, accountId, token) });
-
-    // TODO(Task 2.6): run the first-sync merge here before persisting.
-
-    await dehydrate(get(), "app");
+    await connectAndMerge(set, get, username, accountId, token);
   },
 
   async disableSync({ deleteRemote }) {
@@ -95,6 +87,32 @@ export const createSyncSlice: StateCreator<StoreState, [], [], SyncSlice> = (
     await syncManager.runCycle();
   },
 });
+
+// Enable sync, run the first-sync merge (Task 2.6) and persist. Atomic from
+// the caller's perspective: a merge failure rolls the sync slice back, so no
+// partial enabled state survives. The merge itself only mutates data after
+// its pull succeeded; its trailing push runs through the normal cycle, whose
+// failures are recorded as status/backoff rather than thrown.
+async function connectAndMerge(
+  set: (partial: Partial<StoreState>) => void,
+  get: () => StoreState,
+  username: string,
+  accountId: string,
+  token: string,
+): Promise<void> {
+  const previous = get().sync;
+
+  set({ sync: connectedSyncState(username, accountId, token) });
+
+  try {
+    await syncManager.firstSyncMerge();
+  } catch (err) {
+    set({ sync: previous });
+    throw err;
+  }
+
+  await dehydrate(get(), "app");
+}
 
 function connectedSyncState(
   username: string,
