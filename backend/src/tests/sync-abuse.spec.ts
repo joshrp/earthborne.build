@@ -197,3 +197,42 @@ describe("SYNC_MAX_ENTITIES_PER_ACCOUNT", () => {
     }
   });
 });
+
+describe("per-entity size cap", () => {
+  test("an oversized entity is rejected individually; the rest of the batch still applies", async () => {
+    const deps = await createDeps();
+    try {
+      await claim(deps.app, "acct-size", "tok-size");
+
+      const hugeDescription = "x".repeat(300 * 1024);
+      const res = await deps.app.request("/v2/sync/push", {
+        method: "POST",
+        headers: authHeaders("acct-size", "tok-size"),
+        body: pushBody([
+          newDeckEntity("huge", { description_md: hugeDescription }),
+          newDeckEntity("normal"),
+        ]),
+      });
+      expect(res.status).toBe(200);
+
+      const body = (await res.json()) as {
+        results: { id: string; status: string }[];
+      };
+      expect(body.results[0]?.id).toBe("huge");
+      expect(body.results[0]?.status).toBe("too_large");
+      expect(body.results[1]?.id).toBe("normal");
+      expect(body.results[1]?.status).toBe("ok");
+
+      // The rejected entity was never written.
+      const changes = await deps.app.request("/v2/sync/changes?since=0", {
+        headers: authHeaders("acct-size", "tok-size"),
+      });
+      const changesBody = (await changes.json()) as {
+        changes: { id: string }[];
+      };
+      expect(changesBody.changes.map((c) => c.id)).toEqual(["normal"]);
+    } finally {
+      await deps.db.destroy();
+    }
+  });
+});

@@ -49,7 +49,10 @@ export const SyncPushResponseSchema = z.object({
     z.object({
       type: SyncEntityTypeSchema,
       id: z.string(),
-      status: z.enum(["ok", "conflict"]),
+      // "too_large": entity exceeded the per-entity size cap (task 4.4) and
+      // was not written; revision/seq are 0. The rest of the batch still
+      // applies, so this fails loudly without wedging the whole push.
+      status: z.enum(["ok", "conflict", "too_large"]),
       revision: z.number(),
       seq: z.number(),
       // present on conflict so the client can resolve without a second request:
@@ -57,6 +60,8 @@ export const SyncPushResponseSchema = z.object({
       current_deleted: z.boolean().nullish(),
       current_date_update: z.string().nullish(),
       current_schema_version: z.number().nullish(),
+      // human-readable detail, currently only set for "too_large":
+      message: z.string().nullish(),
     }),
   ),
   cursor: z.number(), // account's latest seq after this push

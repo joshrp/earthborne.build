@@ -4,6 +4,7 @@ import {
   FolderEnvelopeSchema,
   type SyncEntityType,
   SyncPushRequestSchema,
+  type SyncPushResponse,
 } from "@earthborne-build/shared";
 import type { Context, Next } from "hono";
 import { Hono } from "hono";
@@ -30,6 +31,11 @@ import {
 } from "../lib/rate-limit.ts";
 
 const DEFAULT_CHANGES_LIMIT = 200;
+// Per-entity cap (task 4.4): a deck envelope is normally a few KB, but a
+// pathological description_md could be hundreds of KB. This sits well
+// under the 500KB whole-request body limit (lib/body-limit.ts) so one
+// oversized entity fails on its own instead of blocking the batch.
+const MAX_ENTITY_BYTES = 256 * 1024;
 
 // Account creation is unauthenticated, so it's the easiest route to hammer
 // for id enumeration or plain spam: 5 creates per IP, refilling 1/minute.
@@ -162,9 +168,21 @@ export function createSyncRouter() {
       }
     }
 
+    // Oversized entities fail individually — see docs/api.md — so one
+    // pathological deck can't wedge the rest of the batch.
+    const oversized = new Set<number>();
+    const forwardable: (typeof parsed.data.entities)[number][] = [];
+    parsed.data.entities.forEach((entity, index) => {
+      if (!entity.deleted && entityByteSize(entity.data) > MAX_ENTITY_BYTES) {
+        oversized.add(index);
+        return;
+      }
+      forwardable.push(entity);
+    });
+
     if (config.SYNC_MAX_ENTITIES_PER_ACCOUNT !== undefined) {
       const existingIds = await getEntityIds(c.get("db"), account.id);
-      const incomingNew = parsed.data.entities.filter(
+      const incomingNew = forwardable.filter(
         (entity) =>
           !entity.deleted && !existingIds.has(`${entity.type}:${entity.id}`),
       ).length;
@@ -178,11 +196,31 @@ export function createSyncRouter() {
       }
     }
 
-    const { results, cursor } = await pushEntities(
+    const { results: pushed, cursor } = await pushEntities(
       c.get("db"),
       account.id,
-      parsed.data.entities,
+      forwardable,
     );
+
+    // Re-interleave the oversized rejections back into the original order.
+    const results: SyncPushResponse["results"] = [];
+    let pushedIndex = 0;
+    parsed.data.entities.forEach((entity, index) => {
+      if (oversized.has(index)) {
+        results.push({
+          type: entity.type,
+          id: entity.id,
+          status: "too_large",
+          revision: 0,
+          seq: 0,
+          message: `Entity exceeds the per-entity size cap of ${MAX_ENTITY_BYTES / 1024}KB`,
+        });
+        return;
+      }
+      const result = pushed[pushedIndex++];
+      if (result) results.push(result);
+    });
+
     return c.json({ results, cursor });
   });
 
@@ -247,4 +285,8 @@ function parseIntParam(raw: string | undefined, fallback: number): number {
   if (raw === undefined) return fallback;
   const parsed = Number.parseInt(raw, 10);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+function entityByteSize(data: unknown): number {
+  return Buffer.byteLength(JSON.stringify(data));
 }
