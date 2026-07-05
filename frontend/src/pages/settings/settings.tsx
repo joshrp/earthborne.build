@@ -30,6 +30,7 @@ import { Section } from "./section";
 import css from "./settings.module.css";
 import { ShowAllCardsSetting } from "./show-all-cards";
 import { SortPunctuationSetting } from "./sort-punctuation-setting";
+import { SyncSettings } from "./sync";
 import { ThemeSetting } from "./theme";
 
 function Settings() {
@@ -223,6 +224,9 @@ function SettingsInner({
               </Section>
             </TabsContent>
             <TabsContent value="backup">
+              <Section title={t("settings.sync.title")}>
+                <SyncSettings />
+              </Section>
               <Section title={t("settings.backup.title")}>
                 <BackupRestore />
               </Section>

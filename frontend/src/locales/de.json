@@ -1499,6 +1499,55 @@
       "preview": "Vorschau",
       "save": "Einstellungen speichern",
       "saving": "Einstellungen werden gespeichert...",
+      "sync": {
+        "disabled": {
+          "create": {
+            "confirm_password": "Passwort bestätigen",
+            "error_username_taken": "Dieser Benutzername ist bereits vergeben.",
+            "password": "Passwort",
+            "password_mismatch": "Die Passwörter stimmen nicht überein.",
+            "shared_note": "Dein Benutzername und Passwort sind zugleich deine Wiederherstellung – wer sie kennt, hat vollen Zugriff auf das Konto. Eine Spielgruppe kann sich bedenkenlos ein Konto teilen.",
+            "submit": "Konto erstellen",
+            "title": "Sync-Konto erstellen",
+            "username": "Benutzername"
+          },
+          "intro": "Sync hält deine Decks, Kampagnen und Ordner über ein Konto, das du kontrollierst, auf all deinen Geräten synchron. Deine App-Einstellungen und Kartensammlung bleiben nur auf diesem Gerät.",
+          "mode_create": "Konto erstellen",
+          "mode_signin": "Anmelden",
+          "no_recovery": "Es ist keine E-Mail-Adresse hinterlegt, das Passwort kann daher nicht zurückgesetzt werden. Wenn du Benutzername oder Passwort verlierst, sind das Konto und alle darauf gespeicherten Daten unwiederbringlich verloren.",
+          "signin": {
+            "error_invalid_credentials": "Unbekannter Benutzername oder falsches Passwort.",
+            "note": "Wenn du dich auf einem Gerät anmeldest, das bereits Decks enthält, werden diese mit dem Konto zusammengeführt.",
+            "password": "Passwort",
+            "submit": "Anmelden",
+            "title": "Bei bestehendem Konto anmelden",
+            "username": "Benutzername"
+          },
+          "working": "Verbinden…"
+        },
+        "enabled": {
+          "count_campaigns": "Kampagnen",
+          "count_decks": "Decks",
+          "count_folders": "Ordner",
+          "counts": "Synchronisierte Daten",
+          "disable": "Auf diesem Gerät deaktivieren",
+          "disable_confirm": "Sync auf diesem Gerät deaktivieren? Deine Daten bleiben auf diesem Gerät und auf dem Server erhalten.",
+          "disable_delete": "Deaktivieren & Serverdaten löschen",
+          "disable_delete_confirm": "Alle synchronisierten Daten vom Server löschen und Sync auf diesem Gerät deaktivieren? Andere Geräte behalten ihre lokalen Kopien, synchronisieren aber nicht mehr. Dies kann nicht rückgängig gemacht werden.",
+          "disabled_toast": "Sync auf diesem Gerät deaktiviert.",
+          "last_synced": "Zuletzt synchronisiert",
+          "last_synced_never": "Noch nicht synchronisiert",
+          "link_hint": "Um ein weiteres Gerät zu verknüpfen, melde dich dort mit demselben Benutzernamen und Passwort an. Weitere Einrichtung ist nicht nötig.",
+          "sync_now": "Jetzt synchronisieren",
+          "syncing": "Wird synchronisiert…",
+          "username": "Benutzername"
+        },
+        "error": {
+          "generic": "Letzte Synchronisierung fehlgeschlagen: {{error}}",
+          "offline": "Du scheinst offline zu sein. Die Synchronisierung wird fortgesetzt, sobald du wieder verbunden bist."
+        },
+        "title": "Sync"
+      },
       "title": "Einstellungen"
     },
     "sync": {
