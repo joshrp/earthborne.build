@@ -36,6 +36,12 @@ The ingestion script reads:
 
 The ingest is destructive by design: it clears the existing imported data and repopulates the tables from the source checkout in a single transaction.
 
+## Rebuilding source data from a live instance
+
+The public `rangers-card-data` repo only carries the ranger/player cards; the fork that held the full campaign content (including `categories.json` and the `mop`/`miv` packs) is no longer available. `scripts/rebuild-card-data.mjs` recovers the missing content from a live earthborne.build instance by reversing the backend's card transform, merging it into a `CARD_DATA_DIR` checkout. `npm run verify:cards -w backend` then compares the local card API output against the live instance field by field after re-ingesting.
+
+Not recoverable from the live API: card `position` (approximated from the card code), image source paths and crop rects (alt/back image presence is kept via placeholders), and original set numbering where the fork diverged.
+
 ## Normalization details
 
 Current normalization performed during ingest:
