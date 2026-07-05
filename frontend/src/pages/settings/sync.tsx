@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/toast.hooks";
 import { useStore } from "@/store";
 import { availableSyncProviders } from "@/store/services/sync-providers";
 import type { SyncProviderId } from "@/store/services/sync-providers/types";
+import type { StoreState } from "@/store/slices";
 import { SyncError, type SyncState } from "@/store/slices/sync.types";
 import { formatDateTime } from "@/utils/formatting";
 import css from "./sync.module.css";
@@ -46,6 +47,7 @@ type ConnectMode = "create" | "signin";
 
 function ServerConnect() {
   const { t } = useTranslation();
+  const toast = useToast();
 
   const createSyncAccount = useStore((state) => state.createSyncAccount);
   const linkSyncAccount = useStore((state) => state.linkSyncAccount);
@@ -68,6 +70,9 @@ function ServerConnect() {
     }
 
     setBusy(true);
+    // Snapshot before the merge so the completion summary can attribute newly
+    // created conflicted copies (the engine surfaces no explicit count).
+    const before = firstSyncBaseline(useStore.getState());
     try {
       if (mode === "create") {
         await createSyncAccount(username, password);
@@ -75,6 +80,12 @@ function ServerConnect() {
         await linkSyncAccount(username, password);
       }
       // Success re-renders the section into its enabled state.
+      const summary = firstSyncSummary(useStore.getState(), before, t);
+      toast.show({
+        children: <FirstSyncSummary summary={summary} />,
+        duration: 6000,
+        variant: "success",
+      });
     } catch (err) {
       if (err instanceof SyncError) {
         setError(
@@ -100,6 +111,7 @@ function ServerConnect() {
     confirmPassword,
     createSyncAccount,
     linkSyncAccount,
+    toast,
     t,
   ]);
 
@@ -340,6 +352,78 @@ function EntityCount({ count, label }: { count: number; label: string }) {
       <span className={css["count-label"]}>{label}</span>
     </div>
   );
+}
+
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+type FirstSyncBaseline = { deckIds: Set<string>; campaignIds: Set<string> };
+
+type FirstSyncResult = {
+  deckCount: number;
+  campaignCount: number;
+  conflicted: number;
+};
+
+function FirstSyncSummary({ summary }: { summary: FirstSyncResult }) {
+  const { t } = useTranslation();
+
+  const decks = t("settings.sync.first_sync.decks", {
+    count: summary.deckCount,
+  });
+  const campaigns = t("settings.sync.first_sync.campaigns", {
+    count: summary.campaignCount,
+  });
+
+  return (
+    <>
+      <strong>{t("settings.sync.first_sync.title")}</strong>
+      <p>{t("settings.sync.first_sync.summary", { decks, campaigns })}</p>
+      {summary.conflicted > 0 && (
+        <>
+          <p>
+            {t("settings.sync.first_sync.conflicts", {
+              count: summary.conflicted,
+            })}
+          </p>
+          <p>{t("settings.sync.first_sync.conflicts_note")}</p>
+        </>
+      )}
+    </>
+  );
+}
+
+function firstSyncBaseline(state: StoreState): FirstSyncBaseline {
+  return {
+    deckIds: new Set(Object.keys(state.data.decks)),
+    campaignIds: new Set(Object.keys(state.data.campaigns)),
+  };
+}
+
+// The engine surfaces no conflicted-copy count, so infer it: a conflicted copy
+// is a newly-present entity whose name carries the localized suffix.
+function firstSyncSummary(
+  state: StoreState,
+  before: FirstSyncBaseline,
+  t: Translate,
+): FirstSyncResult {
+  const suffix = t("sync.conflicted_copy", { name: "" }).trim();
+  const { decks, campaigns } = state.data;
+
+  let conflicted = 0;
+  for (const [id, deck] of Object.entries(decks)) {
+    if (!before.deckIds.has(id) && deck.name.includes(suffix)) conflicted += 1;
+  }
+  for (const [id, campaign] of Object.entries(campaigns)) {
+    if (!before.campaignIds.has(id) && campaign.name.includes(suffix)) {
+      conflicted += 1;
+    }
+  }
+
+  return {
+    deckCount: Object.keys(decks).length,
+    campaignCount: Object.keys(campaigns).length,
+    conflicted,
+  };
 }
 
 // Entity counts come from the local `synced` map rather than a live account

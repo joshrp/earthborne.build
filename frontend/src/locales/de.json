@@ -1546,6 +1546,17 @@
           "generic": "Letzte Synchronisierung fehlgeschlagen: {{error}}",
           "offline": "Du scheinst offline zu sein. Die Synchronisierung wird fortgesetzt, sobald du wieder verbunden bist."
         },
+        "first_sync": {
+          "campaigns_one": "{{count}} Kampagne",
+          "campaigns_other": "{{count}} Kampagnen",
+          "conflicts_note": "Eine Konfliktkopie teilt sich ihre Decks mit dem Original, bis du aufräumst.",
+          "conflicts_one": "{{count}} Konfliktkopie wurde erstellt, weil sich dasselbe Element an zwei Stellen geändert hatte.",
+          "conflicts_other": "{{count}} Konfliktkopien wurden erstellt, weil sich dieselben Elemente an zwei Stellen geändert hatten.",
+          "decks_one": "{{count}} Deck",
+          "decks_other": "{{count}} Decks",
+          "summary": "{{decks}} und {{campaigns}} synchronisiert.",
+          "title": "Sync aktiviert"
+        },
         "status": {
           "error": "Sync-Fehler – Details in den Einstellungen",
           "idle": "Sync aktuell",
