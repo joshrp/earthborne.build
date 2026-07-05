@@ -18,6 +18,16 @@ type MetadataState = Pick<StoreState, "metadata">;
 
 export const tabSync = new TabSync();
 
+// Post-write notifier: the sync engine registers a callback here so it learns
+// about `"app"` writes without `persist/` importing the sync engine (which
+// would create an import cycle and couple persistence to a feature).
+type AppWriteListener = () => void;
+let appWriteListener: AppWriteListener | undefined;
+
+export function onAppWrite(listener: AppWriteListener | undefined) {
+  appWriteListener = listener;
+}
+
 const metadataStorage = makeStorageAdapter<MetadataState>(
   "deckbuilder-metadata",
   (state) => ({
@@ -124,6 +134,14 @@ export async function dehydrate(
       tabSync.send(Object.assign({}, ...partials));
     } catch (err) {
       console.error("[tab-sync] failed:", err);
+    }
+
+    if (types.includes("app") || types.includes("all")) {
+      try {
+        appWriteListener?.();
+      } catch (err) {
+        console.error("[sync] app-write notifier failed:", err);
+      }
     }
 
     timeEnd("dehydration");

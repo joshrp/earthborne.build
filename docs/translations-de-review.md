@@ -63,6 +63,7 @@ App-specific terms (mostly deckbuilder concepts, not game terms) that were freel
 - "Verdrängte Karten" (displaced cards), "Weiterentwickelt" / "Startdeck" (deck evolution states)
 - "Reiseprotokoll" (journey log), "Verbindungsort" (connecting location), "Gruppe" (party tab), "Gegenstand" (mission subject)
 - "Ziehsimulator" (draw simulator), "Freigabe" (public share), "Platz" (slot filter; "Asset" filter left in English — both likely arkham.build residue)
+- "Konfliktkopie" (`sync.conflicted_copy`, the "(conflicted copy)" suffix on decks/campaigns duplicated by sync conflicts — Dropbox uses the wordier "in Konflikt stehende Kopie")
 - Default deck names (`deck_create.default_name`): "{{name}} beobachtet", "{{name}} auf Wanderschaft", "{{name}} plant voraus", "{{name}}s Berufung" — invented flavor
 - The font-size preview sentence and the 10 background/specialty descriptions translate earthborne.build's own (unofficial) English flavor text
 

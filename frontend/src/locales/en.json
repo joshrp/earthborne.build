@@ -1501,6 +1501,9 @@
       "saving": "Saving settings...",
       "title": "Settings"
     },
+    "sync": {
+      "conflicted_copy": "{{name}} (conflicted copy)"
+    },
     "ui": {
       "cards_combobox": {
         "placeholder_one": "Select a card...",

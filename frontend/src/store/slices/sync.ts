@@ -2,6 +2,7 @@ import type { StateCreator } from "zustand";
 import { deriveSyncCredentials } from "@/utils/sync-credentials";
 import { dehydrate } from "../persist";
 import { ApiError } from "../services/requests/shared";
+import { syncManager } from "../services/sync-manager";
 import {
   claimSyncAccount,
   createServerProvider,
@@ -90,9 +91,9 @@ export const createSyncSlice: StateCreator<StoreState, [], [], SyncSlice> = (
     await dehydrate(get(), "app");
   },
 
-  // Stub: Task 2.4's SyncManager owns the real pull/apply/diff/push cycle and
-  // replaces this no-op.
-  async runSyncCycle() {},
+  async runSyncCycle() {
+    await syncManager.runCycle();
+  },
 });
 
 function connectedSyncState(

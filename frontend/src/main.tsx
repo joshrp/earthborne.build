@@ -18,6 +18,7 @@ import {
   queryDataVersion,
   queryMetadata,
 } from "./store/services/queries";
+import { syncManager } from "./store/services/sync-manager";
 
 const rootNode = document.getElementById("root");
 
@@ -50,8 +51,10 @@ async function init() {
   };
 
   tabSync.addListener(tabSyncListener);
+  syncManager.start();
 
   window.addEventListener("beforeunload", () => {
     tabSync.removeListener(tabSyncListener);
+    syncManager.stop();
   });
 }

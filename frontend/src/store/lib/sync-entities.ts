@@ -166,6 +166,7 @@ export function applyRemoteChanges(
       applyTombstone(change, {
         decks,
         campaigns,
+        folders,
         deckFolders,
         history,
         undoHistory,
@@ -219,6 +220,7 @@ export function applyRemoteChanges(
 type DataMaps = {
   decks: StoreState["data"]["decks"];
   campaigns: StoreState["data"]["campaigns"];
+  folders: StoreState["data"]["folders"];
   deckFolders: StoreState["data"]["deckFolders"];
   history: StoreState["data"]["history"];
   undoHistory: StoreState["data"]["undoHistory"];
@@ -244,9 +246,9 @@ function applyTombstone(change: RemoteChange, maps: DataMaps): void {
   }
 
   if (change.type === "folder") {
-    // The folder document lives in `data.folders` (untouched here — folders is
-    // cloned by the caller). Deck→folder links are cleared lazily by selectors;
-    // a dangling `deckFolders` entry is tolerated like a dangling deck ref.
+    // Deck→folder links are cleared lazily by selectors; a dangling
+    // `deckFolders` entry is tolerated like a dangling deck ref.
+    delete maps.folders[id];
     return;
   }
 

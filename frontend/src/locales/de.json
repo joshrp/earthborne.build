@@ -1501,6 +1501,9 @@
       "saving": "Einstellungen werden gespeichert...",
       "title": "Einstellungen"
     },
+    "sync": {
+      "conflicted_copy": "{{name}} (Konfliktkopie)"
+    },
     "ui": {
       "cards_combobox": {
         "placeholder_one": "Karte auswählen...",
