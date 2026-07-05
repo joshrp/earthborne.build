@@ -99,3 +99,7 @@
 .recovery-title {
   font-size: var(--text-lg);
 }
+
+.dialog > * + * {
+  margin-top: 1rem;
+}

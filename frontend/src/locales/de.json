@@ -1415,7 +1415,15 @@
         "no_file_selected": "Keine Datei ausgewählt",
         "restore": "Backup wiederherstellen",
         "restore_error": "Backup konnte nicht wiederhergestellt werden: {{error}}",
+        "restore_local_only": "Nur auf diesem Gerät wiederherstellen",
+        "restore_local_only_help": "Dieses Backup hier anwenden und Sync auf diesem Gerät deaktivieren. Der Server und deine anderen Geräte bleiben unberührt – du musst dich erneut anmelden, um Sync wieder zu aktivieren.",
+        "restore_local_only_toast": "Backup auf diesem Gerät wiederhergestellt. Sync ist jetzt deaktiviert – melde dich erneut an, um es wieder zu aktivieren.",
+        "restore_overwrite": "Wiederherstellen und synchronisierte Daten überschreiben",
+        "restore_overwrite_help": "Dieses Backup hier anwenden und dann zum Server übertragen, damit jedes verknüpfte Gerät es übernimmt.",
+        "restore_overwrite_toast": "Backup wiederhergestellt und zum Server übertragen.",
         "restore_success": "Backup erfolgreich wiederhergestellt.",
+        "restore_sync_intro": "Sync ist aktiv. Vergleiche unten die Kopien und wähle dann, wie sich diese Wiederherstellung auf deine anderen Geräte auswirkt.",
+        "restore_sync_title": "Wiederherstellen bei aktivem Sync",
         "title": "Backup & Wiederherstellung"
       },
       "card_data": {
@@ -1500,6 +1508,18 @@
       "save": "Einstellungen speichern",
       "saving": "Einstellungen werden gespeichert...",
       "sync": {
+        "compare": {
+          "backup": "Backup-Datei",
+          "campaigns": "Kampagnen",
+          "decks": "Decks",
+          "folders": "Ordner",
+          "last_change": "Letzte Änderung",
+          "loading": "Wird geladen…",
+          "local": "Dieses Gerät",
+          "never": "Nie",
+          "remote": "Server",
+          "unavailable": "Nicht verfügbar"
+        },
         "disabled": {
           "create": {
             "confirm_password": "Passwort bestätigen",
@@ -1556,6 +1576,21 @@
           "decks_other": "{{count}} Decks",
           "summary": "{{decks}} und {{campaigns}} synchronisiert.",
           "title": "Sync aktiviert"
+        },
+        "recovery": {
+          "cancel": "Abbrechen",
+          "confirm": "Fortfahren",
+          "help": "Nutze diese Optionen, wenn Sync fehlerhaft wirkt – etwa nach dem Wiederherstellen eines Backups. Jede ersetzt eine Seite vollständig.",
+          "pull": "Lokale Kopie durch Server ersetzen",
+          "pull_description": "Die Decks, Kampagnen und Ordner dieses Geräts werden durch die Kopie des Servers ersetzt. Nur auf diesem Gerät vorgenommene Änderungen gehen verloren.",
+          "pull_success": "Lokale Kopie durch die Server-Kopie ersetzt.",
+          "pull_title": "Lokale Kopie durch Server ersetzen",
+          "push": "Lokale Kopie zum Server übertragen",
+          "push_description": "Jedes verknüpfte Gerät übernimmt die Kopie, die aktuell auf diesem Gerät liegt. Neuere Änderungen auf anderen Geräten werden überschrieben.",
+          "push_success": "Lokale Kopie zum Server übertragen.",
+          "push_title": "Lokale Kopie zum Server übertragen",
+          "title": "Wiederherstellung",
+          "working": "Wird ausgeführt…"
         },
         "status": {
           "error": "Sync-Fehler – Details in den Einstellungen",

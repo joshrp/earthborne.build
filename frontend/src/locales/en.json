@@ -1415,7 +1415,15 @@
         "no_file_selected": "No file selected",
         "restore": "Restore backup",
         "restore_error": "Failed to restore backup: {{error}}",
+        "restore_local_only": "Restore on this device only",
+        "restore_local_only_help": "Apply this backup here and disable sync on this device. The server and your other devices are left untouched — you will need to sign in again to re-enable sync.",
+        "restore_local_only_toast": "Backup restored on this device. Sync is now disabled — sign in again to re-enable it.",
+        "restore_overwrite": "Restore and overwrite synced data",
+        "restore_overwrite_help": "Apply this backup here, then push it to the server so every linked device converges on it.",
+        "restore_overwrite_toast": "Backup restored and pushed to the server.",
         "restore_success": "Backup restored successfully.",
+        "restore_sync_intro": "Sync is on. Compare the copies below, then choose how this restore affects your other devices.",
+        "restore_sync_title": "Restore with sync enabled",
         "title": "Backup & Restore"
       },
       "card_data": {
@@ -1500,6 +1508,18 @@
       "save": "Save settings",
       "saving": "Saving settings...",
       "sync": {
+        "compare": {
+          "backup": "Backup file",
+          "campaigns": "Campaigns",
+          "decks": "Decks",
+          "folders": "Folders",
+          "last_change": "Last change",
+          "loading": "Loading…",
+          "local": "This device",
+          "never": "Never",
+          "remote": "Server",
+          "unavailable": "Unavailable"
+        },
         "disabled": {
           "create": {
             "confirm_password": "Confirm password",
@@ -1556,6 +1576,21 @@
           "decks_other": "{{count}} decks",
           "summary": "Synced {{decks}} and {{campaigns}}.",
           "title": "Sync enabled"
+        },
+        "recovery": {
+          "cancel": "Cancel",
+          "confirm": "Continue",
+          "help": "Use these if sync looks wrong — for example after restoring a backup. Each replaces one side completely.",
+          "pull": "Replace local copy with remote",
+          "pull_description": "This device's decks, campaigns and folders are replaced with the server's copy. Changes made only on this device are lost.",
+          "pull_success": "Local copy replaced with the server copy.",
+          "pull_title": "Replace local copy with remote",
+          "push": "Push local copy to remote",
+          "push_description": "Every linked device converges on the copy currently on this device. Newer changes on other devices are overwritten.",
+          "push_success": "Local copy pushed to the server.",
+          "push_title": "Push local copy to remote",
+          "title": "Recovery",
+          "working": "Working…"
         },
         "status": {
           "error": "Sync error — open settings for details",

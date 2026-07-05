@@ -1,0 +1,33 @@
+.wrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  padding: 0.375rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--palette-point-five);
+  white-space: nowrap;
+}
+
+.table thead th {
+  font-weight: 600;
+}
+
+.row-label {
+  color: var(--palette-2);
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--palette-2);
+}

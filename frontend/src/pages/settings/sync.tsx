@@ -2,16 +2,28 @@ import type { SyncEntityType } from "@earthborne-build/shared";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { useDialogContextChecked } from "@/components/ui/dialog.hooks";
 import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  DefaultModalContent,
+  Modal,
+  ModalActions,
+  ModalBackdrop,
+  ModalInner,
+} from "@/components/ui/modal";
 import { Notice } from "@/components/ui/notice";
 import { useToast } from "@/components/ui/toast.hooks";
 import { useStore } from "@/store";
+import { summarizeEntities } from "@/store/lib/sync-summary";
 import { availableSyncProviders } from "@/store/services/sync-providers";
 import type { SyncProviderId } from "@/store/services/sync-providers/types";
 import type { StoreState } from "@/store/slices";
 import { SyncError, type SyncState } from "@/store/slices/sync.types";
 import { formatDateTime } from "@/utils/formatting";
 import css from "./sync.module.css";
+import { type SyncCompareColumn, SyncCompareTable } from "./sync-compare";
+import { useRemoteSummary } from "./use-remote-summary";
 
 export function SyncSettings() {
   const sync = useStore((state) => state.sync);
@@ -341,7 +353,126 @@ function SyncEnabled({ sync }: { sync: SyncState }) {
           {t("settings.sync.enabled.disable_delete")}
         </Button>
       </div>
+
+      <div className={css["recovery"]}>
+        <h3 className={css["recovery-title"]}>
+          {t("settings.sync.recovery.title")}
+        </h3>
+        <p className={css["note"]}>{t("settings.sync.recovery.help")}</p>
+        <div className={css["actions"]}>
+          <RecoveryAction direction="push" />
+          <RecoveryAction direction="pull" />
+        </div>
+      </div>
     </div>
+  );
+}
+
+type RecoveryDirection = "push" | "pull";
+
+function RecoveryAction({ direction }: { direction: RecoveryDirection }) {
+  const { t } = useTranslation();
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="bare">
+          {t(`settings.sync.recovery.${direction}`)}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <RecoveryModal direction={direction} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RecoveryModal({ direction }: { direction: RecoveryDirection }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { setOpen } = useDialogContextChecked();
+
+  const forcePushLocal = useStore((state) => state.forcePushLocal);
+  const forcePullRemote = useStore((state) => state.forcePullRemote);
+
+  const [busy, setBusy] = useState(false);
+
+  const localSummary = useMemo(
+    () => summarizeEntities(useStore.getState()),
+    [],
+  );
+  const remote = useRemoteSummary();
+
+  const columns: SyncCompareColumn[] = [
+    {
+      key: "local",
+      label: t("settings.sync.compare.local"),
+      summary: localSummary,
+    },
+    {
+      key: "remote",
+      label: t("settings.sync.compare.remote"),
+      summary: remote.summary,
+      loading: remote.loading,
+    },
+  ];
+
+  const onConfirm = useCallback(async () => {
+    setBusy(true);
+    try {
+      if (direction === "push") await forcePushLocal();
+      else await forcePullRemote();
+      toast.show({
+        children: t(`settings.sync.recovery.${direction}_success`),
+        duration: 3000,
+        variant: "success",
+      });
+      setOpen(false);
+    } catch (err) {
+      toast.show({
+        children: t("settings.sync.error.generic", {
+          error: (err as Error).message,
+        }),
+        variant: "error",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }, [direction, forcePushLocal, forcePullRemote, toast, t, setOpen]);
+
+  return (
+    <Modal>
+      <ModalBackdrop />
+      <ModalInner size="32rem">
+        <ModalActions />
+        <DefaultModalContent
+          title={t(`settings.sync.recovery.${direction}_title`)}
+        >
+          <div className={css["dialog"]}>
+            <p>{t(`settings.sync.recovery.${direction}_description`)}</p>
+            <SyncCompareTable columns={columns} />
+            <div className={css["actions"]}>
+              <Button
+                disabled={busy}
+                onClick={() => void onConfirm()}
+                variant="primary"
+              >
+                {busy
+                  ? t("settings.sync.recovery.working")
+                  : t("settings.sync.recovery.confirm")}
+              </Button>
+              <Button
+                disabled={busy}
+                onClick={() => setOpen(false)}
+                variant="bare"
+              >
+                {t("settings.sync.recovery.cancel")}
+              </Button>
+            </div>
+          </div>
+        </DefaultModalContent>
+      </ModalInner>
+    </Modal>
   );
 }
 
