@@ -7,6 +7,7 @@
   },
   "scripts": {
     "check": "tsc",
+    "cleanup:sync-accounts": "node --experimental-strip-types --env-file-if-exists=.env --env-file-if-exists=../.env src/scripts/cleanup-sync-accounts.ts",
     "dbmate": "dbmate",
     "db:migrate": "dbmate up",
     "dev": "node --watch --experimental-strip-types --env-file=.env src/main.ts",

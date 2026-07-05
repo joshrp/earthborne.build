@@ -29,6 +29,23 @@ export function tokenMatches(token: string, tokenHash: string): boolean {
   return timingSafeEqual(provided, stored);
 }
 
+export async function countSyncAccounts(db: Database): Promise<number> {
+  const row = await db
+    .selectFrom("sync_account")
+    .select((eb) => eb.fn.countAll<number>().as("count"))
+    .executeTakeFirst();
+  return Number(row?.count ?? 0);
+}
+
+export async function listSyncAccounts(
+  db: Database,
+): Promise<Pick<SyncAccount, "id" | "created_at" | "last_seen_at">[]> {
+  return await db
+    .selectFrom("sync_account")
+    .select(["id", "created_at", "last_seen_at"])
+    .execute();
+}
+
 export async function getSyncAccount(
   db: Database,
   id: string,
@@ -102,6 +119,23 @@ export async function getEntityCounts(
     counts[row.entity_type] = Number(row.count);
   }
   return counts;
+}
+
+// Active (non-deleted) entity ids for an account, keyed as "type:id". Used
+// to tell a push's genuinely new entities apart from updates when enforcing
+// SYNC_MAX_ENTITIES_PER_ACCOUNT — an update to an existing entity shouldn't
+// count against the cap the same way a new one does.
+export async function getEntityIds(
+  db: Database,
+  accountId: string,
+): Promise<Set<string>> {
+  const rows = await db
+    .selectFrom("sync_entity")
+    .select(["entity_type", "entity_id"])
+    .where("account_id", "=", accountId)
+    .where("deleted", "=", 0)
+    .execute();
+  return new Set(rows.map((row) => `${row.entity_type}:${row.entity_id}`));
 }
 
 export async function getChangesSince(

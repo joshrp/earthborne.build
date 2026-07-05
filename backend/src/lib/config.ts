@@ -10,6 +10,9 @@ export const configSchema = z.object({
     .default("development"),
   PORT: z.coerce.number().min(1).max(65535),
   SQLITE_PATH: z.string().default("./earthborne.db"),
+  // Sync abuse guards (task 4.3). Unset = unlimited.
+  SYNC_MAX_ACCOUNTS: z.coerce.number().int().positive().optional(),
+  SYNC_MAX_ENTITIES_PER_ACCOUNT: z.coerce.number().int().positive().optional(),
 });
 
 export type Config = z.infer<typeof configSchema>;

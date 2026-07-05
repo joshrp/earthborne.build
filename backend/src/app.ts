@@ -17,7 +17,7 @@ import imagesRouter from "./routes/images.ts";
 import packsRouter from "./routes/packs.ts";
 import setsRouter from "./routes/sets.ts";
 import sharingRouter from "./routes/sharing.ts";
-import syncRouter from "./routes/sync.ts";
+import { createSyncRouter } from "./routes/sync.ts";
 
 export function appFactory(config: Config, database: Database) {
   const app = new Hono<HonoEnv>();
@@ -49,7 +49,7 @@ export function appFactory(config: Config, database: Database) {
   app.route("/v2/public", pub);
 
   // Authenticated, account-scoped sync — not mounted under /v2/public.
-  app.route("/v2/sync", syncRouter);
+  app.route("/v2/sync", createSyncRouter());
 
   app.get("/up", (c) => c.text("ok"));
 
