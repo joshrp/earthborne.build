@@ -635,12 +635,9 @@ describe("SyncManager", () => {
       expect(provider.get("deck", "c")?.revision).toBe(1);
 
       const syncedKeys = Object.keys(state.sync.synced).sort();
-      expect(syncedKeys).toEqual([
-        "deck:a",
-        "deck:b",
-        "deck:c",
-        `deck:${copies[0].id}`,
-      ]);
+      expect(syncedKeys).toEqual(
+        ["deck:a", "deck:b", "deck:c", `deck:${copies[0].id}`].sort(),
+      );
       expect(state.sync.cursor).not.toBeNull();
     });
 
@@ -683,6 +680,137 @@ describe("SyncManager", () => {
       expect(remote?.deleted).toBe(false);
       expect(remote?.revision).toBe(3);
       expect(state.sync.synced["deck:c"]?.revision).toBe("3");
+    });
+  });
+
+  describe("forcePushLocal", () => {
+    it("pushes all local content, tombstones remote-only entities, skips content-equal", async () => {
+      const provider = new FakeProvider(true);
+
+      // Remote X is *newer* — a normal LWW cycle would keep it. Forced push
+      // must overwrite it anyway.
+      const remoteX = makeDeck("x", { name: "Remote X", date_update: T3 });
+      provider.seed("deck", "x", deckEnvelope(remoteX), { date_update: T3 });
+      // Remote-only entity to be tombstoned.
+      provider.seed("deck", "y", deckEnvelope(makeDeck("y")));
+      // Content-equal on both sides: must be skipped as a no-op.
+      const shared = makeDeck("w");
+      provider.seed("deck", "w", deckEnvelope(shared), {
+        date_update: shared.date_update,
+      });
+
+      const localX = makeDeck("x", { name: "Local X", date_update: T1 });
+      const localZ = makeDeck("z", { name: "Local Z" });
+      putDeck(store, localX);
+      putDeck(store, shared);
+      putDeck(store, localZ);
+      // Stale bookkeeping that the forced push must re-baseline.
+      store.setState((prev) => ({
+        sync: {
+          ...prev.sync,
+          cursor: "1",
+          synced: { "deck:gone": { revision: "9", fingerprint: "stale" } },
+        },
+      }));
+
+      const { manager } = makeManager(store, provider);
+      await manager.forcePushLocal();
+
+      // Local content won despite the older date_update.
+      const remoteData = provider.get("deck", "x");
+      expect(remoteData?.revision).toBe(2);
+      expect((remoteData?.data as { deck: Deck }).deck.name).toBe("Local X");
+      // Remote-only entity tombstoned; local-only entity created.
+      expect(provider.get("deck", "y")?.deleted).toBe(true);
+      expect(provider.get("deck", "z")?.deleted).toBe(false);
+      // Content-equal entity untouched (no-op adoption).
+      expect(provider.get("deck", "w")?.revision).toBe(1);
+
+      const state = store.getState();
+      expect(Object.keys(state.sync.synced).sort()).toEqual([
+        "deck:w",
+        "deck:x",
+        "deck:z",
+      ]);
+      // Nothing was applied locally.
+      expect(state.data.decks.x.name).toBe("Local X");
+      expect(state.data.decks.y).toBeUndefined();
+      expect(state.sync.status).toBe("idle");
+    });
+  });
+
+  describe("forcePullRemote", () => {
+    it("applies the remote set with LWW disabled and deletes local-only entities", async () => {
+      const provider = new FakeProvider(true);
+
+      // Remote X is *older* — forced pull must still win.
+      const remoteX = makeDeck("x", { name: "Remote X", date_update: T1 });
+      provider.seed("deck", "x", deckEnvelope(remoteX), { date_update: T1 });
+      const remoteB = makeDeck("b", { name: "Remote B" });
+      provider.seed("deck", "b", deckEnvelope(remoteB));
+      // Remote deck with open local edits: must defer.
+      const remoteE = makeDeck("e", { name: "Remote E" });
+      provider.seed("deck", "e", deckEnvelope(remoteE));
+
+      const localX = makeDeck("x", { name: "Local X", date_update: T3 });
+      const localZ = makeDeck("z", { name: "Local Z" });
+      const localE = makeDeck("e", { name: "Local E" });
+      putDeck(store, localX);
+      putDeck(store, localZ);
+      putDeck(store, localE);
+      store.setState({ deckEdits: { e: {} as EditState } });
+
+      const { manager } = makeManager(store, provider);
+      await manager.forcePullRemote();
+
+      const state = store.getState();
+      expect(state.data.decks.x).toEqual(remoteX);
+      expect(state.data.decks.b).toEqual(remoteB);
+      // Local-only entity deleted.
+      expect(state.data.decks.z).toBeUndefined();
+      // Open-edits deck deferred: local content kept, fingerprint not set.
+      expect(state.data.decks.e.name).toBe("Local E");
+      expect(state.sync.synced["deck:e"]).toBeUndefined();
+
+      expect(Object.keys(state.sync.synced).sort()).toEqual([
+        "deck:b",
+        "deck:x",
+      ]);
+      expect(state.sync.cursor).toBe(String(provider.seq));
+      expect(state.sync.status).toBe("idle");
+    });
+  });
+
+  describe("restore latch", () => {
+    it("blocks cycles while latched and resumes with a forced direction", async () => {
+      const provider = new FakeProvider(true);
+      putDeck(store, makeDeck("d1"));
+      const { manager } = makeManager(store, provider);
+
+      manager.pauseForRestore();
+      expect(manager.isLatched()).toBe(true);
+
+      await manager.runCycle();
+      expect(provider.pullCalls).toBe(0);
+      expect(provider.pushCalls).toBe(0);
+
+      await manager.resumeAfterRestore("push");
+      expect(manager.isLatched()).toBe(false);
+      expect(provider.get("deck", "d1")).toBeDefined();
+    });
+
+    it("disables sync entirely for the local-only direction", async () => {
+      const provider = new FakeProvider(true);
+      const { manager } = makeManager(store, provider);
+
+      manager.pauseForRestore();
+      await manager.resumeAfterRestore("local-only");
+
+      const sync = store.getState().sync;
+      expect(sync.enabled).toBe(false);
+      expect(sync.token).toBeUndefined();
+      expect(provider.pullCalls).toBe(0);
+      expect(provider.pushCalls).toBe(0);
     });
   });
 });

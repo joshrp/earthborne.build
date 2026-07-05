@@ -25,6 +25,7 @@ import {
   selectLookupTables,
   selectMetadata,
 } from "../selectors/shared";
+import { syncManager } from "../services/sync-manager";
 import type { StoreState } from ".";
 import type { AppSlice } from "./app.types";
 import { makeLists } from "./lists";
@@ -453,7 +454,20 @@ export const createAppSlice: StateCreator<StoreState, [], [], AppSlice> = (
     );
   },
   async restore(buffer) {
-    set(await restoreBackup(get(), buffer));
+    const current = get();
+
+    // Restored entities carry older date_updates than the remote replica, so
+    // a normal LWW cycle would quietly revert the restore. Latch the sync
+    // loop until the user confirms a direction (the phase-3 restore dialog
+    // resolves it via syncManager.resumeAfterRestore).
+    if (current.sync.enabled) syncManager.pauseForRestore();
+
+    const restored = await restoreBackup(current, buffer);
+
+    // The sync connection is device state, not user data: keep the live one
+    // instead of whatever (possibly stale or absent) state the backup holds.
+    set({ ...restored, sync: current.sync });
+
     await dehydrate(get(), "app");
   },
   async dismissBanner(bannerId) {

@@ -86,6 +86,14 @@ export const createSyncSlice: StateCreator<StoreState, [], [], SyncSlice> = (
   async runSyncCycle() {
     await syncManager.runCycle();
   },
+
+  async forcePushLocal() {
+    await syncManager.forcePushLocal();
+  },
+
+  async forcePullRemote() {
+    await syncManager.forcePullRemote();
+  },
 });
 
 // Enable sync, run the first-sync merge (Task 2.6) and persist. Atomic from

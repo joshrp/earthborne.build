@@ -39,6 +39,11 @@ export type SyncSlice = {
   linkSyncAccount(username: string, password: string): Promise<void>;
   disableSync(opts: { deleteRemote: boolean }): Promise<void>;
   runSyncCycle(): Promise<void>; // exposed for UI "sync now"
+  // Forced-direction recovery (Task 2.7), for the restore dialog and
+  // settings: LWW disabled, one side wins wholesale. Unlike normal cycles
+  // these reject on failure so the UI can surface it.
+  forcePushLocal(): Promise<void>;
+  forcePullRemote(): Promise<void>;
 };
 
 export type SyncErrorCode = "username_taken" | "invalid_credentials";
