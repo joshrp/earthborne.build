@@ -98,7 +98,7 @@ client's push chunker fall back to smaller batches on 413.
 1. Land phase 1 (server-provider backend) — inert without a client.
 2. Land phase 2 + 3 together behind the opt-in (sync is off unless a user
    enables it, so no flag machinery needed beyond `sync.enabled`).
-3. Enable on the dev instance (dev.harababurel.com), run the two-context
+3. Enable on the dev instance (my.pi), run the two-context
    manual pass from phase 2/3, let it soak with the owner's real collection.
 4. 4.1/4.2 (and 4.3 for any deployment offering the `server` provider
    publicly) before announcing; 4.4–4.5 as follow-ups.

@@ -312,7 +312,7 @@ npm run build -w frontend
 ```
 
 Manual end-to-end (see CLAUDE.md — do **not** start a dev server; use the
-user-run instance at https://dev.harababurel.com once the backend side is
+user-run instance at https://my.pi once the backend side is
 deployed there): two isolated Playwright browser contexts, link both to one
 account with the same username/password, edit a deck in context A, observe it appear in
 context B after the interval/focus trigger; force a conflict (edit the same

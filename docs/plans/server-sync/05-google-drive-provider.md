@@ -163,7 +163,7 @@ npm run build -w frontend
 ```
 
 Manual pass per Task 5.5's smoke script, run against the dev instance
-(https://dev.harababurel.com) with a test Google account: connect, two-context
+(https://my.pi) with a test Google account: connect, two-context
 sync, forced conflict (offline edit both sides) → conflicted copy, token
 expiry (revoke via Google account settings) → `reauth_required` → reconnect,
 and Drive → Manage apps → delete data → next cycle detects an empty remote

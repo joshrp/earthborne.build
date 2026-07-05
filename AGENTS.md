@@ -66,11 +66,11 @@ Start with these:
 - Keep answers short and concise.
 - Don't start implementing, designing, or modifying code unless explicitly asked to.
 - When given a plan document to execute, follow it as written; do not invent extra scope.
-- **Never run a dev instance of the app** (`npm run dev`, vite, the backend server, etc.). The user always runs it themselves; their dev instance is exposed at `dev.harababurel.com`. If you need to see the running app, use that URL — do not start, restart, or `pkill` server processes.
+- **Never run a dev instance of the app** (`npm run dev`, vite, the backend server, etc.). The user always runs it themselves; their dev instance is exposed at `my.pi`. If you need to see the running app, use that URL — do not start, restart, or `pkill` server processes.
 
 ## Visual inspection with Playwright
 
-- Do not start a local dev server. Use the user-run instance at `https://dev.harababurel.com`.
+- Do not start a local dev server. Use the user-run instance at `https://my.pi`.
 - For app-state-specific UI bugs, prefer restoring a user-provided exported backup through Settings -> Backup restore. This exercises the real app restore flow and avoids manually seeding IndexedDB/local state.
 - Playwright browser contexts are isolated and will not see the user's normal browser storage. If a campaign/deck exists only in the user's browser, ask for an exported backup.
 - Save screenshots/crops to `/tmp` and report the paths.
