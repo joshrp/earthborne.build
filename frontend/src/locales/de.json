@@ -1546,6 +1546,14 @@
           "generic": "Letzte Synchronisierung fehlgeschlagen: {{error}}",
           "offline": "Du scheinst offline zu sein. Die Synchronisierung wird fortgesetzt, sobald du wieder verbunden bist."
         },
+        "status": {
+          "error": "Sync-Fehler – Details in den Einstellungen",
+          "idle": "Sync aktuell",
+          "last_synced": "Zuletzt synchronisiert {{time}}",
+          "offline": "Offline – Änderungen werden synchronisiert, sobald du wieder verbunden bist",
+          "reauth_required": "Melde dich erneut an, um weiter zu synchronisieren",
+          "syncing": "Wird synchronisiert…"
+        },
         "title": "Sync"
       },
       "title": "Einstellungen"

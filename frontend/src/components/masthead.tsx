@@ -6,6 +6,7 @@ import { useLogoUrl } from "@/utils/use-color-theme";
 import { HelpMenu } from "./help-menu";
 import { LocaleQuickSwitch } from "./locale-quick-switch";
 import css from "./masthead.module.css";
+import { SyncStatusIndicator } from "./sync-status-indicator";
 import { ThemeQuickSwitch } from "./theme-quick-switch";
 import { Button } from "./ui/button";
 
@@ -49,6 +50,7 @@ export function Masthead(props: Props) {
       </div>
       <nav className={css["right"]}>
         {slotRight}
+        <SyncStatusIndicator />
         {location !== "/settings" && (
           <>
             {!hideLocaleSwitch && <LocaleQuickSwitch />}
