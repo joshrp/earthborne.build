@@ -95,6 +95,10 @@ Start with these:
 - No hardcoded UI text. Use `react-i18next` with a key in `frontend/src/locales/en.json`.
 - No inline styles. Valid exception: dynamic CSS custom properties.
 
+## Persist-migration rules (sync constraint)
+
+- From the first sync release (persist `VERSION` 16) onward, persist migrations (`frontend/src/store/persist/migrations/`) that touch decks, campaigns, or folders must be expressible **per entity**: a migration may not need to read one entity to rewrite another. Server sync migrates pulled envelopes one at a time through the persist chain (`frontend/src/store/lib/sync-version.ts`); a cross-entity migration would break that adapter and strand mixed-version devices.
+
 ## Environment Setup & Node Resolution
 
 On this host, `node`, `npm`, and `npx` are installed as system packages (in `/usr/bin`) and are on `PATH` by default. Run them directly — do **not** prefix commands with `eval "$(fnm env)"`; `fnm` is not installed here.

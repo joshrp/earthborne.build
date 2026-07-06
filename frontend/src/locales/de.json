@@ -1564,7 +1564,8 @@
         },
         "error": {
           "generic": "Letzte Synchronisierung fehlgeschlagen: {{error}}",
-          "offline": "Du scheinst offline zu sein. Die Synchronisierung wird fortgesetzt, sobald du wieder verbunden bist."
+          "offline": "Du scheinst offline zu sein. Die Synchronisierung wird fortgesetzt, sobald du wieder verbunden bist.",
+          "version_blocked": "Diese App ist veraltet. Auf dem Server liegen neuere Daten, die diese Version nicht lesen kann – aktualisiere die App, um weiter zu synchronisieren. Deine lokalen Daten bleiben sicher, und in der Zwischenzeit wird nichts hochgeladen."
         },
         "first_sync": {
           "campaigns_one": "{{count}} Kampagne",
@@ -1598,7 +1599,8 @@
           "last_synced": "Zuletzt synchronisiert {{time}}",
           "offline": "Offline – Änderungen werden synchronisiert, sobald du wieder verbunden bist",
           "reauth_required": "Melde dich erneut an, um weiter zu synchronisieren",
-          "syncing": "Wird synchronisiert…"
+          "syncing": "Wird synchronisiert…",
+          "version_blocked": "Aktualisiere die App, um weiter zu synchronisieren"
         },
         "title": "Sync"
       },

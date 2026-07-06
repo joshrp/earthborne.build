@@ -21,13 +21,19 @@ export function SyncStatusIndicator() {
   const enabled = useStore((state) => state.sync.enabled);
   const status = useStore((state) => state.sync.status);
   const lastSyncedAt = useStore((state) => state.sync.lastSyncedAt);
+  const blockedByVersion = useStore((state) => state.sync.blockedByVersion);
 
   if (!enabled) return null;
 
-  const { Icon, className } = iconForStatus(status);
+  // A version block outranks the transient status: nothing progresses until
+  // the app is updated.
+  const { Icon, className } = blockedByVersion
+    ? { Icon: AlertTriangleIcon, className: css["error"] }
+    : iconForStatus(status);
 
-  const tooltip =
-    status === "idle" && lastSyncedAt
+  const tooltip = blockedByVersion
+    ? t("settings.sync.status.version_blocked")
+    : status === "idle" && lastSyncedAt
       ? t("settings.sync.status.last_synced", {
           time: formatDateTime(lastSyncedAt),
         })

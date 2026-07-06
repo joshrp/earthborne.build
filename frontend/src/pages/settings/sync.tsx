@@ -284,6 +284,11 @@ function SyncEnabled({ sync }: { sync: SyncState }) {
 
   return (
     <div className={css["sync"]}>
+      {sync.blockedByVersion && (
+        <Notice variant="info">
+          {t("settings.sync.error.version_blocked")}
+        </Notice>
+      )}
       {sync.status === "offline" && (
         <Notice variant="info">{t("settings.sync.error.offline")}</Notice>
       )}

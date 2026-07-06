@@ -549,6 +549,7 @@ function mergeInitialState(
       status: syncStatusFor(overrides?.sync ?? persistedState?.sync),
       lastSyncedAt: undefined,
       lastError: undefined,
+      blockedByVersion: undefined,
     },
   };
 

@@ -28,7 +28,10 @@ export type SyncPushEntity = {
 export type SyncPushResult = {
   type: SyncEntityType;
   id: string;
-  status: "ok" | "conflict";
+  // "too_large": rejected by the server's per-entity size cap (Task 4.4). The
+  // engine leaves the entity dirty — never recorded as synced, never retried
+  // blindly within the same cycle.
+  status: "ok" | "conflict" | "too_large";
   revision: string;
   // Populated on conflict so the engine resolves without a second request.
   current?: unknown;

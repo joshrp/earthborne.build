@@ -16,6 +16,7 @@ import {
   type SyncEntityKey,
   type SyncEnvelope,
 } from "../lib/sync-entities";
+import { screenByVersion } from "../lib/sync-version";
 import { dehydrate, onAppWrite } from "../persist";
 import { VERSION } from "../persist/storage";
 import type { StoreState } from "../slices";
@@ -180,7 +181,10 @@ export class SyncManager {
       // Connecting is an explicit direction choice; clear any restore latch.
       this.latched = false;
 
-      const { changes, cursor } = await provider.pull(null);
+      const { changes: pulled, cursor } = await provider.pull(null);
+      const { applicable: changes, blockedKeys } = screenByVersion(pulled);
+      this.patchSync(store, { blockedByVersion: blockedKeys.size > 0 });
+
       const local = collectSyncEntities(state);
 
       const toApply: SyncChange[] = [];
@@ -250,7 +254,13 @@ export class SyncManager {
         copyCandidates,
         syncedUpdates,
       );
-      this.mergeSynced(store, syncedUpdates, cursor);
+      // Hold the cursor while entities are blocked so they are re-pulled once
+      // the app updates rather than skipped past.
+      this.mergeSynced(
+        store,
+        syncedUpdates,
+        blockedKeys.size > 0 ? undefined : cursor,
+      );
       await this.deps.persist(store.getState());
     });
 
@@ -283,11 +293,19 @@ export class SyncManager {
         const entities = collectSyncEntities(store.getState());
         const syncedUpdates: SyncedUpdates = {};
         const pushEntities: SyncPushEntity[] = [];
+        let blocked = false;
 
         for (const [key, envelope] of entities) {
           const [type, id] = splitKey(key);
           const current = remote.get(key);
           const fingerprint = fingerprintOf(type, envelope);
+
+          // Never overwrite a newer-schema server copy with older-schema local
+          // data — the local app cannot represent it. Leave it untouched.
+          if (current && !current.deleted && current.schema_version > VERSION) {
+            blocked = true;
+            continue;
+          }
 
           // Content-equal entities are no-ops: adopt the remote revision.
           if (
@@ -314,6 +332,11 @@ export class SyncManager {
         // replica mirrors local exactly.
         for (const [key, current] of remote) {
           if (entities.has(key) || current.deleted) continue;
+          // A newer-schema server-only entity must not be tombstoned blind.
+          if (current.schema_version > VERSION) {
+            blocked = true;
+            continue;
+          }
           const [type, id] = splitKey(key);
           pushEntities.push({
             type,
@@ -340,6 +363,8 @@ export class SyncManager {
             }
             continue;
           }
+          // e.g. "too_large": rejected outright, no revision to retry against.
+          if (result.status !== "conflict") continue;
           // A writer raced the snapshot; local still wins — retry once on the
           // conflict's current revision.
           retries.push({
@@ -375,6 +400,7 @@ export class SyncManager {
         }));
         this.mergeSynced(store, syncedUpdates);
         this.finishOk(store);
+        this.patchSync(store, { blockedByVersion: blocked });
         await this.deps.persist(store.getState());
       } catch (err) {
         this.handleCycleError(store, err);
@@ -398,7 +424,11 @@ export class SyncManager {
 
       try {
         const provider = this.deps.createProvider(state.sync);
-        const { changes, cursor } = await provider.pull(null);
+        const { changes: pulled, cursor } = await provider.pull(null);
+
+        // Blocked newer-schema entities are excluded from `applicable`, so a
+        // forced pull cannot regress local state to a shape it cannot render.
+        const { applicable: changes, blockedKeys } = screenByVersion(pulled);
 
         const stateApply = store.getState();
         const local = collectSyncEntities(stateApply);
@@ -441,8 +471,14 @@ export class SyncManager {
           };
         }
 
-        store.setState((prev) => ({ sync: { ...prev.sync, synced, cursor } }));
+        // Hold the cursor (re-pull from scratch next time) while blocked, so
+        // the newer entities are reconsidered once the app updates.
+        const nextCursor = blockedKeys.size > 0 ? null : cursor;
+        store.setState((prev) => ({
+          sync: { ...prev.sync, synced, cursor: nextCursor },
+        }));
         this.finishOk(store);
+        this.patchSync(store, { blockedByVersion: blockedKeys.size > 0 });
         await this.deps.persist(store.getState());
       } catch (err) {
         this.handleCycleError(store, err);
@@ -480,7 +516,12 @@ export class SyncManager {
 
     // 1. pull
     const state0 = store.getState();
-    const { changes, cursor } = await provider.pull(state0.sync.cursor);
+    const { changes: pulled, cursor } = await provider.pull(state0.sync.cursor);
+
+    // Newer-schema entities are blocked (never applied, never pushed over);
+    // older ones are migrated up before they touch local state.
+    const { applicable: changes, blockedKeys } = screenByVersion(pulled);
+    this.patchSync(store, { blockedByVersion: blockedKeys.size > 0 });
 
     // 2. apply, screening pulled changes against local dirtiness first
     const screen = screenPulledChanges(store.getState(), provider, changes);
@@ -493,9 +534,10 @@ export class SyncManager {
     );
     if (applied > 0) mutated = true;
 
-    // Deferred changes (open edits, unparseable payloads) must be re-pulled,
-    // so the cursor cannot advance past them.
-    const holdCursor = deferred > 0;
+    // Deferred changes (open edits, unparseable payloads) and blocked
+    // newer-schema entities must be re-pulled, so the cursor cannot advance
+    // past them.
+    const holdCursor = deferred > 0 || blockedKeys.size > 0;
     const cursorChanged = !holdCursor && cursor !== state0.sync.cursor;
 
     // Ordering: `synced` advances *before* the dirty diff below, or applied
@@ -512,7 +554,11 @@ export class SyncManager {
     // 3. diff
     const stateDiff = store.getState();
     const entities = collectSyncEntities(stateDiff);
-    const { upserts, deletes } = computeDirty(entities, stateDiff.sync.synced);
+    const dirty = computeDirty(entities, stateDiff.sync.synced);
+    // A blocked entity's local copy is on an older schema; pushing it would
+    // LWW-overwrite the newer server copy. Hold it back until the app updates.
+    const upserts = dirty.upserts.filter((key) => !blockedKeys.has(key));
+    const deletes = dirty.deletes.filter((key) => !blockedKeys.has(key));
 
     // 4./5. push, record results, resolve conflicts
     if (upserts.length > 0 || deletes.length > 0) {
@@ -609,6 +655,8 @@ export class SyncManager {
         conflicts.push(result);
         continue;
       }
+      // e.g. "too_large": rejected outright; stays dirty for a later cycle.
+      if (result.status !== "ok") continue;
       const envelope = entities.get(key);
       syncedUpdates[key] = envelope
         ? {

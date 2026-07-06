@@ -29,6 +29,9 @@ export type SyncState = {
   status: SyncStatus;
   lastSyncedAt?: string;
   lastError?: string;
+  // Set when the server holds an entity whose schema_version is newer than this
+  // app understands: sync stalls until the app is updated (Task 4.1).
+  blockedByVersion?: boolean;
 };
 
 export type SyncSlice = {
