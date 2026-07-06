@@ -1,6 +1,12 @@
-import type { SyncEntityType } from "@earthborne-build/shared";
+import type {
+  CampaignEnvelope,
+  Deck,
+  DeckEnvelope,
+  SyncEntityType,
+} from "@earthborne-build/shared";
 import type { StoreApi } from "zustand";
 import { useStore } from "@/store";
+import { isPristineStarterDeck, starterRoleKey } from "../lib/predefined-decks";
 import {
   buildConflictedCopy,
   type ConflictedCopy,
@@ -186,6 +192,10 @@ export class SyncManager {
       this.patchSync(store, { blockedByVersion: blockedKeys.size > 0 });
 
       const local = collectSyncEntities(state);
+      // Drop pristine seeded starter decks the account already covers (under a
+      // different id), so two fresh devices converge on one set of starters
+      // rather than the union of both seedings (Task 4.2).
+      const redundantStarters = redundantStarterIds(local, changes);
 
       const toApply: SyncChange[] = [];
       const byKey = new Map<SyncEntityKey, SyncChange>();
@@ -235,7 +245,11 @@ export class SyncManager {
           };
         } else if (verdict.outcome === "remote_wins") {
           toApply.push(change);
-          if (verdict.divergent) copyCandidates.set(key, localEnvelope);
+          // A pristine seeded starter losing to the account's copy is not
+          // user content worth preserving as a conflicted copy.
+          if (verdict.divergent && !isPristineStarterEnvelope(localEnvelope)) {
+            copyCandidates.set(key, localEnvelope);
+          }
         } else {
           // Local wins: keep local content; the remote fingerprint keeps the
           // entity dirty so the follow-up cycle pushes it with the remote
@@ -261,6 +275,9 @@ export class SyncManager {
         syncedUpdates,
         blockedKeys.size > 0 ? undefined : cursor,
       );
+      if (redundantStarters.size > 0) {
+        dropDecks(store, redundantStarters);
+      }
       await this.deps.persist(store.getState());
     });
 
@@ -987,6 +1004,78 @@ function screenPulledChanges(
 function splitKey(key: SyncEntityKey): [SyncEntityType, string] {
   const idx = key.indexOf(":");
   return [key.slice(0, idx) as SyncEntityType, key.slice(idx + 1)];
+}
+
+// Local pristine seeded starter decks whose role the account already covers
+// with an untouched starter under a *different* id. Same-id starters merge via
+// LWW already; this only catches the cross-id duplication two independent
+// seedings produce. Conservative by construction: only ever returns decks that
+// are pristine (`date_update === date_creation`) and tagged `premade`.
+function redundantStarterIds(
+  local: Map<SyncEntityKey, SyncEnvelope>,
+  remoteChanges: SyncChange[],
+): Set<string> {
+  const remoteStarterRoles = new Set<string>();
+  const remoteIds = new Set<string>();
+
+  for (const change of remoteChanges) {
+    if (change.type !== "deck") continue;
+    remoteIds.add(change.id);
+    if (change.deleted) continue;
+    const deck = remoteDeck(change.data);
+    if (deck && isPristineStarterDeck(deck)) {
+      remoteStarterRoles.add(starterRoleKey(deck));
+    }
+  }
+
+  const redundant = new Set<string>();
+  if (remoteStarterRoles.size === 0) return redundant;
+
+  // A deck a local campaign points at is in use however pristine it looks.
+  const campaignDeckIds = new Set<string>();
+  for (const [key, envelope] of local) {
+    if (!key.startsWith("campaign:")) continue;
+    const { campaign } = envelope as CampaignEnvelope;
+    for (const id of campaign.deck_ids) campaignDeckIds.add(String(id));
+  }
+
+  for (const [key, envelope] of local) {
+    if (!key.startsWith("deck:")) continue;
+    const { deck } = envelope as DeckEnvelope;
+    if (remoteIds.has(String(deck.id))) continue;
+    if (campaignDeckIds.has(String(deck.id))) continue;
+    if (!isPristineStarterDeck(deck)) continue;
+    if (remoteStarterRoles.has(starterRoleKey(deck))) {
+      redundant.add(String(deck.id));
+    }
+  }
+
+  return redundant;
+}
+
+function isPristineStarterEnvelope(envelope: SyncEnvelope): boolean {
+  const deck = (envelope as Partial<DeckEnvelope>).deck;
+  return deck != null && isPristineStarterDeck(deck);
+}
+
+function remoteDeck(data: unknown): Deck | null {
+  if (data == null || typeof data !== "object") return null;
+  const deck = (data as { deck?: unknown }).deck;
+  return deck != null && typeof deck === "object" ? (deck as Deck) : null;
+}
+
+function dropDecks(store: StoreApi<StoreState>, ids: Set<string>): void {
+  store.setState((prev) => {
+    const decks = { ...prev.data.decks };
+    const history = { ...prev.data.history };
+    const deckFolders = { ...prev.data.deckFolders };
+    for (const id of ids) {
+      delete decks[id];
+      delete history[id];
+      delete deckFolders[id];
+    }
+    return { data: { ...prev.data, decks, history, deckFolders } };
+  });
 }
 
 function acquireWebLockLeadership(onAcquired: () => void): () => void {

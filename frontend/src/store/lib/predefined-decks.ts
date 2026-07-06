@@ -4,9 +4,19 @@ import { createDeck } from "./deck-factory";
 
 const C = DECK_CARD_COPIES;
 
+const STARTER_ID_PREFIX = "starter-";
+
+// Fixed so every fresh profile seeds byte-identical starter envelopes. With a
+// stable id *and* stable timestamps, two linked devices' starters fingerprint
+// equal and merge via the sync engine's content-equality path instead of
+// forking conflicted copies (Task 4.2).
+const STARTER_TIMESTAMP = "2024-01-01T00:00:00.000Z";
+
+const PREMADE_TAG = "premade";
+
 export function buildStarterDecks(): Deck[] {
   return [
-    createDeck({
+    starterDeck({
       name: "Undaunted Seeker",
       role_code: "01037",
       aspect_code: "01251",
@@ -31,7 +41,7 @@ export function buildStarterDecks(): Deck[] {
         "01105": C,
       },
     }),
-    createDeck({
+    starterDeck({
       name: "Voice of the Elders",
       role_code: "01066",
       aspect_code: "01241",
@@ -56,7 +66,7 @@ export function buildStarterDecks(): Deck[] {
         "01095": C,
       },
     }),
-    createDeck({
+    starterDeck({
       name: "Masterful Engineer",
       role_code: "01051",
       aspect_code: "01247",
@@ -81,7 +91,7 @@ export function buildStarterDecks(): Deck[] {
         "01108": C,
       },
     }),
-    createDeck({
+    starterDeck({
       name: "Adherent of the First Ideal",
       role_code: "01079",
       aspect_code: "01255",
@@ -106,7 +116,7 @@ export function buildStarterDecks(): Deck[] {
         "01094": C,
       },
     }),
-    createDeck({
+    starterDeck({
       name: "Cartographer of Many Worlds",
       role_code: "03038",
       aspect_code: "01249",
@@ -132,4 +142,37 @@ export function buildStarterDecks(): Deck[] {
       },
     }),
   ];
+}
+
+/**
+ * A locally-seeded starter deck that the user has never touched: tagged
+ * `premade` and with its update time still equal to its (fixed) creation time.
+ * The sync first-merge uses this to avoid duplicating starters an account
+ * already carries — the check is deliberately narrow so it can only ever match
+ * a pristine seeded deck.
+ */
+export function isPristineStarterDeck(deck: Deck): boolean {
+  return hasPremadeTag(deck) && deck.date_update === deck.date_creation;
+}
+
+/** Stable discriminator identifying which starter a deck is (its specialty). */
+export function starterRoleKey(deck: Deck): string {
+  return deck.specialty;
+}
+
+// --- private ---------------------------------------------------------------
+
+function starterDeck(payload: Parameters<typeof createDeck>[0]): Deck {
+  return {
+    ...createDeck(payload),
+    id: `${STARTER_ID_PREFIX}${payload.specialty}`,
+    date_creation: STARTER_TIMESTAMP,
+    date_update: STARTER_TIMESTAMP,
+  };
+}
+
+function hasPremadeTag(deck: Deck): boolean {
+  return (
+    typeof deck.tags === "string" && deck.tags.split(" ").includes(PREMADE_TAG)
+  );
 }
