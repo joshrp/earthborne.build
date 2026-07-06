@@ -1421,6 +1421,7 @@
         "restore_overwrite": "Restore and overwrite synced data",
         "restore_overwrite_help": "Apply this backup here, then push it to the server so every linked device converges on it.",
         "restore_overwrite_toast": "Backup restored and pushed to the server.",
+        "restore_push_failed": "The backup was restored on this device, but pushing it to the sync server failed ({{error}}). Until it is pushed, the server and your other devices may overwrite this restore. Reconnect and use \"Push local copy to remote\" under Sync recovery to retry.",
         "restore_success": "Backup restored successfully.",
         "restore_sync_intro": "Sync is on. Compare the copies below, then choose how this restore affects your other devices.",
         "restore_sync_title": "Restore with sync enabled",

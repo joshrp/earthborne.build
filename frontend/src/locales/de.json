@@ -1421,6 +1421,7 @@
         "restore_overwrite": "Wiederherstellen und synchronisierte Daten überschreiben",
         "restore_overwrite_help": "Dieses Backup hier anwenden und dann zum Server übertragen, damit jedes verknüpfte Gerät es übernimmt.",
         "restore_overwrite_toast": "Backup wiederhergestellt und zum Server übertragen.",
+        "restore_push_failed": "Das Backup wurde auf diesem Gerät wiederhergestellt, aber die Übertragung zum Sync-Server ist fehlgeschlagen ({{error}}). Bis es übertragen ist, können der Server und deine anderen Geräte diese Wiederherstellung überschreiben. Stelle die Verbindung wieder her und verwende „Lokale Kopie zum Server übertragen“ unter Sync-Wiederherstellung, um es erneut zu versuchen.",
         "restore_success": "Backup erfolgreich wiederhergestellt.",
         "restore_sync_intro": "Sync ist aktiv. Vergleiche unten die Kopien und wähle dann, wie sich diese Wiederherstellung auf deine anderen Geräte auswirkt.",
         "restore_sync_title": "Wiederherstellen bei aktivem Sync",

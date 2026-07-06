@@ -186,8 +186,13 @@ function RestoreSyncModal({
     async (direction: Extract<RestoreDirection, "push" | "local-only">) => {
       if (busy) return;
       setBusy(true);
+      // Once the backup is applied locally, a failing force-push leaves the
+      // restore in place but un-propagated: a later LWW cycle could revert it.
+      // Flag that loudly and persistently rather than as a passing toast.
+      let restoreApplied = false;
       try {
         await restore(file);
+        restoreApplied = true;
         await syncManager.resumeAfterRestore(direction);
         toast.show({
           duration: 3000,
@@ -200,12 +205,23 @@ function RestoreSyncModal({
         });
         onClose();
       } catch (err) {
-        toast.show({
-          children: t("settings.backup.restore_error", {
-            error: (err as Error).message,
-          }),
-          variant: "error",
-        });
+        if (restoreApplied && direction === "push") {
+          toast.show({
+            children: t("settings.backup.restore_push_failed", {
+              error: (err as Error).message,
+            }),
+            variant: "error",
+            persistent: true,
+          });
+          onClose();
+        } else {
+          toast.show({
+            children: t("settings.backup.restore_error", {
+              error: (err as Error).message,
+            }),
+            variant: "error",
+          });
+        }
       } finally {
         setBusy(false);
       }
