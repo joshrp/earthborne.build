@@ -43,6 +43,13 @@ Update at least:
 - `IMAGE_DIR`
 - `ADMIN_API_KEY`
 
+If offering the `server` sync provider publicly, also consider:
+
+- `SYNC_MAX_ACCOUNTS`: caps total sync accounts (unset = unlimited)
+- `SYNC_MAX_ENTITIES_PER_ACCOUNT`: caps synced entities per account (unset = unlimited)
+
+See [`docs/api.md`](./api.md#sync-api-server-provider) for the full `/v2/sync/*` API and its abuse guards.
+
 Example values:
 
 ```dotenv
@@ -143,7 +150,13 @@ sudo systemctl restart earthborne
 
 If you mirror images locally, rerun `npm run download:images` after ingesting new card data.
 
+## Backups
+
+The SQLite file at `SQLITE_PATH` now holds user data worth backing up, not just ingested card metadata: if any user enables the `server` sync provider, their decks, campaigns, and folders are replicated into `sync_account`/`sync_entity` in this same database. Back it up like you would any other user data store (a simple `sqlite3 .backup` on a schedule is enough at this scale); losing it means those users' remote replica is gone, though their local IndexedDB copy is unaffected — sync is additive, never the sole copy.
+
+From `backend/`, run `npm run cleanup:sync-accounts -- [days]` periodically (manually or via cron) to reap sync accounts that were claimed but never actually used (zero synced entities, stale for `days`, default 90).
+
 ## Known limitations
 
-- The local backend does not implement the old `arkham.build` auth, remote share, or deck sync APIs.
-- The frontend still contains code paths for those flows, so self-hosted deployments should treat them as unsupported unless a separate compatible legacy backend is provided.
+- The local backend does not implement the old `arkham.build` auth or remote-share APIs; the frontend still contains inherited code paths for those flows, so self-hosted deployments should treat them as unsupported unless a separate compatible legacy backend is provided.
+- The backend's `server` sync provider (`/v2/sync/*`, see [`docs/api.md`](./api.md#sync-api-server-provider)) is this repo's own implementation, not upstream `arkham.build`'s — it is supported, but is a distinct feature from the point above.
