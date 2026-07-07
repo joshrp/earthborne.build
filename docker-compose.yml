@@ -1,0 +1,86 @@
+name: earthborne-build
+
+# One-command self-hosted stack:
+#   docker compose up --build
+# then open http://localhost:${WEB_PORT:-8080}
+#
+# The SQLite database is a plain file on the host at ./data/earthborne.db
+# (bind-mounted, not a named volume). See docker/README.md for details.
+
+services:
+  # One-shot: clone/refresh the rangers-card-data checkout the backend ingests.
+  card-data:
+    image: alpine/git:latest
+    environment:
+      CARD_DATA_REPO: ${CARD_DATA_REPO:-https://github.com/harababurel/rangers-card-data}
+    volumes:
+      - card_data:/card-data
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        if [ -d /card-data/.git ]; then
+          echo "Updating card data..." && git -C /card-data pull --ff-only;
+        else
+          echo "Cloning card data..." && git clone --depth 1 "$$CARD_DATA_REPO" /card-data;
+        fi
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    depends_on:
+      card-data:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "8686"
+      SQLITE_PATH: /data/earthborne.db
+      CARD_DATA_DIR: /card-data
+      IMAGE_DIR: /images
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-change-me}
+      # Set to 1 to mirror card images locally on first boot (large, slow).
+      DOWNLOAD_IMAGES: ${DOWNLOAD_IMAGES:-0}
+      # Optional sync abuse guards (unset = unlimited).
+      SYNC_MAX_ACCOUNTS: ${SYNC_MAX_ACCOUNTS:-}
+      SYNC_MAX_ENTITIES_PER_ACCOUNT: ${SYNC_MAX_ENTITIES_PER_ACCOUNT:-}
+    volumes:
+      # SQLite lives as a real file on the host, not inside a Docker volume.
+      - ./data:/data
+      - card_data:/card-data:ro
+      - card_images:/images
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:8686/up').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+      args:
+        # Same-origin: the browser talks only to nginx, which proxies to backend.
+        VITE_API_URL: ""
+        VITE_API_LEGACY_URL: ""
+        VITE_CARD_IMAGE_URL: /images
+        VITE_PAGE_NAME: ${VITE_PAGE_NAME:-earthborne.build}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  # Card data + images are re-fetchable, so they stay as managed volumes.
+  # Only the SQLite database is bind-mounted to the host (./data).
+  card_data:
+  card_images:

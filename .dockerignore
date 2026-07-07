@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+*.db
+data
+.git
+.claude
+.github
+test-results
+playwright-report
+docs/rulebook.pdf
+docs/rulebook.txt

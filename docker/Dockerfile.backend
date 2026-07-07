@@ -1,0 +1,40 @@
+# Backend image — Hono API + SQLite, runs card ingestion on startup.
+# Build context is the repo root (see docker-compose.yml).
+
+FROM node:24-slim AS deps
+
+WORKDIR /app
+
+# Build tools so native modules (better-sqlite3, sharp) can compile from source
+# if a prebuilt binary is unavailable for the target platform.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+# Install workspace production dependencies. All workspace manifests must be
+# present for npm to resolve the workspace graph from the lockfile.
+COPY package.json package-lock.json ./
+COPY backend/package.json ./backend/package.json
+COPY frontend/package.json ./frontend/package.json
+COPY shared/package.json ./shared/package.json
+
+RUN npm ci --omit=dev && npm cache clean --force
+
+FROM node:24-slim AS runtime
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json package-lock.json ./
+COPY backend ./backend
+COPY shared ./shared
+COPY docker/backend-entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+# Runs as root so the bind-mounted SQLite directory stays writable regardless
+# of the host user's uid. This is a self-hosted convenience image, not a
+# multi-tenant deployment.
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

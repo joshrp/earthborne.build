@@ -14,6 +14,18 @@ This repository is an `npm` workspace with three packages:
 
 The current backend serves Earthborne Rangers card, pack, and card set data, local image delivery, fan-made project metadata, local deck sharing, and a public directory of decks shared by users. The frontend still contains some upstream `arkham.build` integration code paths; features such as remote sync and provider auth are not available in a self-hosted deployment.
 
+## Run with Docker
+
+The quickest way to run the whole stack (frontend + backend + card data):
+
+```sh
+docker compose up --build
+```
+
+Then open <http://localhost:8080>. The SQLite database is kept as a plain file
+at `./data/earthborne.db`. See [docker/README.md](./docker/README.md) for
+configuration and common operations.
+
 ## Requirements
 
 - Node.js `24.x`
