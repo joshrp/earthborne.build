@@ -196,7 +196,7 @@ function primeSync(
       ...prev.sync,
       enabled: true,
       provider: "server",
-      username: "user",
+      key: "user",
       accountId: "acc",
       token: "tok",
       cursor: null,
@@ -842,9 +842,7 @@ describe("connect flow atomicity", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(
-      store.getState().createSyncAccount("user", "hunter2hunter2"),
-    ).rejects.toThrow();
+    await expect(store.getState().createSyncAccount("user")).rejects.toThrow();
 
     const sync = store.getState().sync;
     expect(sync.enabled).toBe(false);

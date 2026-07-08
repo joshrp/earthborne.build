@@ -91,9 +91,10 @@ route except account creation requires a bearer token.
 
 ### Auth scheme
 
-The client derives an `account_id` and `token` from a username/password
-pair (PBKDF2, 600k rounds) entirely client-side — the server never sees a
-username. Requests to authenticated routes send:
+The client derives an `account_id` and `token` from a single user-chosen
+sync key (two labelled sha256 hashes, computed in pure JS so it also works
+on plain-http origins) entirely client-side — the server never sees the
+key. Requests to authenticated routes send:
 
 ```
 Authorization: Bearer ebs_<account_id>.<token>
@@ -164,9 +165,9 @@ never confirm whether an account id exists.
 
 ### Abuse guards
 
-Since username/password-derived credentials make online guessing a real
-attack (the client-side PBKDF2 only slows offline cracking of a leaked
-DB), the server rate-limits by client IP (`X-Real-IP`, falling back to the
+Since key-derived credentials make online guessing a real attack (the
+derivation is a plain sha256, so a leaked DB is also only as strong as the
+keys users chose), the server rate-limits by client IP (`X-Real-IP`, falling back to the
 last hop of `X-Forwarded-For`, then a shared "unknown" bucket if neither
 header is present):
 

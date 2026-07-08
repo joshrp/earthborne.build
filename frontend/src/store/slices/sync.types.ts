@@ -18,11 +18,12 @@ export type SyncedFingerprint = {
 export type SyncState = {
   enabled: boolean;
   provider?: SyncProviderId;
-  // `server` provider credentials, derived from username + password. The
-  // plaintext password is never stored (see `deriveSyncCredentials`).
-  username?: string; // display only
-  accountId?: string; // derived: sha256 of normalized username
-  token?: string; // derived: PBKDF2(password)
+  // `server` provider credentials, derived from a single user-chosen sync
+  // key (see `deriveSyncCredentials`). The key is kept for display so the
+  // user can read it off this device when linking another one.
+  key?: string;
+  accountId?: string; // derived: sha256 of the key
+  token?: string; // derived: sha256 of the key (different label)
   cursor: string | null; // opaque provider cursor
   synced: Record<string, SyncedFingerprint>; // key: `${type}:${id}`
   // runtime-only (stripped from persistence):
@@ -38,8 +39,8 @@ export type SyncSlice = {
   sync: SyncState;
   // Both `server` connect flows derive credentials then diverge:
   // create = POST account (409 if taken); link = GET account (401 if wrong).
-  createSyncAccount(username: string, password: string): Promise<void>;
-  linkSyncAccount(username: string, password: string): Promise<void>;
+  createSyncAccount(key: string): Promise<void>;
+  linkSyncAccount(key: string): Promise<void>;
   disableSync(opts: { deleteRemote: boolean }): Promise<void>;
   runSyncCycle(): Promise<void>; // exposed for UI "sync now"
   // Forced-direction recovery (Task 2.7), for the restore dialog and
@@ -49,7 +50,7 @@ export type SyncSlice = {
   forcePullRemote(): Promise<void>;
 };
 
-export type SyncErrorCode = "username_taken" | "invalid_credentials";
+export type SyncErrorCode = "key_taken" | "unknown_key";
 
 // Typed connect-flow failures. Callers (phase 3 UI) map `code` to an i18n
 // string; the message is a developer identifier, not display text.

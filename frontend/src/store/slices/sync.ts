@@ -25,42 +25,36 @@ export const createSyncSlice: StateCreator<StoreState, [], [], SyncSlice> = (
 ) => ({
   sync: getInitialSyncState(),
 
-  async createSyncAccount(username, password) {
-    const { accountId, token } = await deriveSyncCredentials(
-      username,
-      password,
-    );
+  async createSyncAccount(key) {
+    const { accountId, token } = deriveSyncCredentials(key);
 
     try {
       await claimSyncAccount(accountId, token);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        throw new SyncError("username_taken");
+        throw new SyncError("key_taken");
       }
       throw err;
     }
 
-    await connectAndMerge(set, get, username, accountId, token);
+    await connectAndMerge(set, get, key, accountId, token);
   },
 
-  async linkSyncAccount(username, password) {
-    const { accountId, token } = await deriveSyncCredentials(
-      username,
-      password,
-    );
+  async linkSyncAccount(key) {
+    const { accountId, token } = deriveSyncCredentials(key);
 
-    // GET account doubles as the login check: 401 = unknown username or wrong
-    // password. Never falls through to create.
+    // GET account doubles as the login check: 401 = unknown key. Never falls
+    // through to create.
     try {
       await createServerProvider({ accountId, token }).accountInfo();
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        throw new SyncError("invalid_credentials");
+        throw new SyncError("unknown_key");
       }
       throw err;
     }
 
-    await connectAndMerge(set, get, username, accountId, token);
+    await connectAndMerge(set, get, key, accountId, token);
   },
 
   async disableSync({ deleteRemote }) {
@@ -104,13 +98,13 @@ export const createSyncSlice: StateCreator<StoreState, [], [], SyncSlice> = (
 async function connectAndMerge(
   set: (partial: Partial<StoreState>) => void,
   get: () => StoreState,
-  username: string,
+  key: string,
   accountId: string,
   token: string,
 ): Promise<void> {
   const previous = get().sync;
 
-  set({ sync: connectedSyncState(username, accountId, token) });
+  set({ sync: connectedSyncState(key, accountId, token) });
 
   try {
     await syncManager.firstSyncMerge();
@@ -123,7 +117,7 @@ async function connectAndMerge(
 }
 
 function connectedSyncState(
-  username: string,
+  key: string,
   accountId: string,
   token: string,
 ): SyncState {
@@ -131,7 +125,7 @@ function connectedSyncState(
     ...getInitialSyncState(),
     enabled: true,
     provider: "server",
-    username,
+    key: key.trim(),
     accountId,
     token,
     status: "idle",

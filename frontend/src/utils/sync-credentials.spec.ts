@@ -3,62 +3,60 @@ import { deriveSyncCredentials } from "./sync-credentials";
 
 // These vectors are the compatibility contract between the frontend and backend.
 // Do not change them — doing so strands every existing account.
-// Independently verified against node:crypto pbkdf2Sync + createHash("sha256").
+// Independently verified against node:crypto createHash("sha256").
 const VECTORS = [
   {
-    label: "alice/hunter2 — baseline",
-    username: "alice",
-    password: "hunter2",
-    accountId: "CdAyMKSvUgUT5BVUaWA5ylVi2A-PCWboWGET-vL1FC4",
-    token: "G1d2xnRQoeSxKv2KWk-aQqweKjavnNG1hIwTivMHHTo",
+    label: "plain key — baseline",
+    key: "our-house-rangers",
+    accountId: "SEHxQxqXGY4NJ5aE46sXqUxPoiKoURGPEYBNPP8H2dA",
+    token: "mHh2G6PbncgNvCY1XTk366sdaFYXofbr_BFgvf_jsAk",
     bearer:
-      "ebs_CdAyMKSvUgUT5BVUaWA5ylVi2A-PCWboWGET-vL1FC4.G1d2xnRQoeSxKv2KWk-aQqweKjavnNG1hIwTivMHHTo",
+      "ebs_SEHxQxqXGY4NJ5aE46sXqUxPoiKoURGPEYBNPP8H2dA.mHh2G6PbncgNvCY1XTk366sdaFYXofbr_BFgvf_jsAk",
   },
   {
-    label: "café/pass — non-ASCII username",
-    username: "café",
-    password: "pass",
-    accountId: "IJr03DQGL3RxrYJw-cFEMVOW9rgwYyLzMnCr3ncCHko",
-    token: "LaY2JBq39eRicILQ_QLZooYp83zlEvCiDz5R3CWEDdQ",
+    label: "padded key with non-ASCII and spaces",
+    key: "  Café Key 42  ",
+    accountId: "bx70l4RYXmcWkN9lm3wJhalKAfsWIxFxttgdYNOEA3Y",
+    token: "Prqe1U8Rfv0etVgw0Ckd2kg1zligb1Oic7G3qJFiZRc",
     bearer:
-      "ebs_IJr03DQGL3RxrYJw-cFEMVOW9rgwYyLzMnCr3ncCHko.LaY2JBq39eRicILQ_QLZooYp83zlEvCiDz5R3CWEDdQ",
+      "ebs_bx70l4RYXmcWkN9lm3wJhalKAfsWIxFxttgdYNOEA3Y.Prqe1U8Rfv0etVgw0Ckd2kg1zligb1Oic7G3qJFiZRc",
   },
 ] as const;
 
 describe("deriveSyncCredentials", () => {
   for (const v of VECTORS) {
-    it(`matches vector: ${v.label}`, async () => {
-      const result = await deriveSyncCredentials(v.username, v.password);
+    it(`matches vector: ${v.label}`, () => {
+      const result = deriveSyncCredentials(v.key);
       expect(result.accountId).toBe(v.accountId);
       expect(result.token).toBe(v.token);
       expect(result.bearer).toBe(v.bearer);
     });
   }
 
-  it("lowercases, trims, and NFKC-normalizes the username before deriving", async () => {
-    const baseline = await deriveSyncCredentials("alice", "hunter2");
-    const uppercase = await deriveSyncCredentials("ALICE", "hunter2");
-    const padded = await deriveSyncCredentials("  alice  ", "hunter2");
+  it("trims surrounding whitespace but keeps the key case-sensitive", () => {
+    const baseline = deriveSyncCredentials("our-house-rangers");
+    const padded = deriveSyncCredentials("  our-house-rangers  ");
+    const uppercase = deriveSyncCredentials("OUR-HOUSE-RANGERS");
 
-    expect(uppercase.accountId).toBe(baseline.accountId);
-    expect(uppercase.token).toBe(baseline.token);
     expect(padded.accountId).toBe(baseline.accountId);
     expect(padded.token).toBe(baseline.token);
+    expect(uppercase.accountId).not.toBe(baseline.accountId);
+    expect(uppercase.token).not.toBe(baseline.token);
   });
 
-  it("produces a bearer string in the ebs_<accountId>.<token> format", async () => {
-    const { accountId, token, bearer } = await deriveSyncCredentials(
-      "alice",
-      "hunter2",
-    );
+  it("derives the token with a different label than the account id", () => {
+    const { accountId, token } = deriveSyncCredentials("our-house-rangers");
+    expect(token).not.toBe(accountId);
+  });
+
+  it("produces a bearer string in the ebs_<accountId>.<token> format", () => {
+    const { accountId, token, bearer } =
+      deriveSyncCredentials("our-house-rangers");
     expect(bearer).toBe(`ebs_${accountId}.${token}`);
   });
 
-  it("produces base64url output (no +, /, or = padding characters)", async () => {
-    const { accountId, token } = await deriveSyncCredentials(
-      "alice",
-      "hunter2",
-    );
+  it("produces base64url output (no +, /, or = padding characters)", () => {
+    const { accountId, token } = deriveSyncCredentials("our-house-rangers");
     expect(accountId).not.toMatch(/[+/=]/);
     expect(token).not.toMatch(/[+/=]/);
   });

@@ -1,3 +1,5 @@
+import { sha256 } from "@noble/hashes/sha2.js";
+
 export type SyncCredentials = {
   accountId: string;
   token: string;
@@ -5,61 +7,35 @@ export type SyncCredentials = {
 };
 
 /**
- * Derives sync credentials from a username and password using WebCrypto.
- * Implements the scheme from phase 1 Task 1.3:
- *   username_norm = NFKC(trim(lowercase(username)))
- *   account_id    = base64url(sha256("ebs-account:" + username_norm))
- *   token         = base64url(PBKDF2-SHA256(password,
- *                     salt = "ebs-token:" + username_norm,
- *                     iterations = 600_000, 32 bytes))
- *   bearer        = "ebs_" + account_id + "." + token
+ * Derives sync credentials from a single user-chosen sync key:
+ *   key_norm   = trim(key)
+ *   account_id = base64url(sha256("ebs-account:" + key_norm))
+ *   token      = base64url(sha256("ebs-token:" + key_norm))
+ *   bearer     = "ebs_" + account_id + "." + token
  *
- * The derivation is intentionally slow (~several hundred ms) because of the
- * PBKDF2 iteration count. Callers should show a busy state.
+ * The key is the whole credential: anyone who knows it has full access to
+ * the account, and entering it on another device links that device. Keys
+ * are case-sensitive; only surrounding whitespace is forgiven.
  *
- * The returned values are deterministic: the same credentials on any device
- * produce the same account_id + token, making accounts recoverable without
- * any device-specific transfer. The server stores only sha256(token), so a
- * DB leak still requires brute-forcing through the KDF.
+ * Hashing runs in pure JS (@noble/hashes) rather than WebCrypto so it also
+ * works on insecure (plain-http) origins, where `crypto.subtle` is
+ * unavailable — this app is commonly self-hosted on a LAN without TLS. The
+ * token derivation uses a different label than the account id so the server's
+ * account ids (visible in its DB and admin listing) don't reveal tokens.
  */
-export async function deriveSyncCredentials(
-  username: string,
-  password: string,
-): Promise<SyncCredentials> {
-  const usernameNorm = username.toLowerCase().trim().normalize("NFKC");
+export function deriveSyncCredentials(key: string): SyncCredentials {
+  const keyNorm = key.trim();
   const encoder = new TextEncoder();
 
-  const accountIdBytes = await crypto.subtle.digest(
-    "SHA-256",
-    encoder.encode(`ebs-account:${usernameNorm}`),
+  const accountId = toBase64Url(
+    sha256(encoder.encode(`ebs-account:${keyNorm}`)),
   );
-  const accountId = toBase64Url(accountIdBytes);
-
-  const passwordKey = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"],
-  );
-
-  const tokenBits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      hash: "SHA-256",
-      salt: encoder.encode(`ebs-token:${usernameNorm}`),
-      iterations: 600_000,
-    },
-    passwordKey,
-    256,
-  );
-  const token = toBase64Url(tokenBits);
+  const token = toBase64Url(sha256(encoder.encode(`ebs-token:${keyNorm}`)));
 
   return { accountId, token, bearer: `ebs_${accountId}.${token}` };
 }
 
-function toBase64Url(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
+function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (let i = 0; i < bytes.length; i++) {
     binary += String.fromCharCode(bytes[i]);

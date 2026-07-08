@@ -1523,26 +1523,22 @@
         },
         "disabled": {
           "create": {
-            "confirm_password": "Confirm password",
-            "error_username_taken": "That username is already taken.",
-            "password": "Password",
-            "password_mismatch": "The passwords do not match.",
-            "shared_note": "Your username and password are also your recovery — anyone who has them gets full access to the account. A play group can safely share one account.",
+            "error_key_taken": "That key is already in use. Pick another, or sign in with it instead.",
+            "key": "Sync key",
+            "shared_note": "Your key is also your recovery — anyone who has it gets full access to the account. A play group can safely share one key.",
             "submit": "Create account",
-            "title": "Create sync account",
-            "username": "Username"
+            "title": "Create sync account"
           },
           "intro": "Sync keeps your decks, campaigns and folders in step across your devices through an account you control. Your app settings and card collection stay on this device only.",
           "mode_create": "Create account",
           "mode_signin": "Sign in",
-          "no_recovery": "There is no email on file, so the password cannot be reset. If you lose your username or password, the account and everything on it are unrecoverable.",
+          "no_recovery": "There is no email on file, so a lost key cannot be reset. If you lose your key, the account and everything on it are unrecoverable.",
           "signin": {
-            "error_invalid_credentials": "Unknown username or wrong password.",
+            "error_unknown_key": "No account matches that key.",
+            "key": "Sync key",
             "note": "Signing in on a device that already has decks merges them into the account.",
-            "password": "Password",
             "submit": "Sign in",
-            "title": "Sign in to existing account",
-            "username": "Username"
+            "title": "Sign in with an existing key"
           },
           "working": "Connecting…"
         },
@@ -1556,12 +1552,12 @@
           "disable_delete": "Disable & delete server data",
           "disable_delete_confirm": "Delete all synced data from the server and disable sync on this device? Other devices keep their local copies but stop syncing. This cannot be undone.",
           "disabled_toast": "Sync disabled on this device.",
+          "key": "Sync key",
           "last_synced": "Last synced",
           "last_synced_never": "Not yet synced",
-          "link_hint": "To link another device, sign in there with the same username and password. No other setup is needed.",
+          "link_hint": "To link another device, sign in there with the same sync key. No other setup is needed.",
           "sync_now": "Sync now",
-          "syncing": "Syncing…",
-          "username": "Username"
+          "syncing": "Syncing…"
         },
         "error": {
           "generic": "Last sync failed: {{error}}",

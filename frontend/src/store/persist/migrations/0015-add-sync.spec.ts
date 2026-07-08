@@ -20,7 +20,7 @@ describe("0015-add-sync", () => {
     const existing = {
       enabled: true,
       provider: "server" as const,
-      username: "alice",
+      key: "our-house-rangers",
       accountId: "acc",
       token: "tok",
       cursor: "42",

@@ -1432,7 +1432,16 @@
         "no_file_selected": "Żaden plik nie został wybrany",
         "restore": "Przywróć kopię zapasową",
         "restore_error": "Nie udało się przywrócić kopii zapasowej: {{error}}",
+        "restore_local_only": "Restore on this device only",
+        "restore_local_only_help": "Apply this backup here and disable sync on this device. The server and your other devices are left untouched — you will need to sign in again to re-enable sync.",
+        "restore_local_only_toast": "Backup restored on this device. Sync is now disabled — sign in again to re-enable it.",
+        "restore_overwrite": "Restore and overwrite synced data",
+        "restore_overwrite_help": "Apply this backup here, then push it to the server so every linked device converges on it.",
+        "restore_overwrite_toast": "Backup restored and pushed to the server.",
+        "restore_push_failed": "The backup was restored on this device, but pushing it to the sync server failed ({{error}}). Until it is pushed, the server and your other devices may overwrite this restore. Reconnect and use \"Push local copy to remote\" under Sync recovery to retry.",
         "restore_success": "Kopia zapasowa została pomyślnie przywrócona.",
+        "restore_sync_intro": "Sync is on. Compare the copies below, then choose how this restore affects your other devices.",
+        "restore_sync_title": "Restore with sync enabled",
         "title": "Kopia zapasowa"
       },
       "card_data": {
@@ -1516,7 +1525,103 @@
       "preview": "Podgląd",
       "save": "Zapisz ustawienia",
       "saving": "Zapisywanie ustawień...",
+      "sync": {
+        "compare": {
+          "backup": "Backup file",
+          "campaigns": "Campaigns",
+          "decks": "Decks",
+          "folders": "Folders",
+          "last_change": "Last change",
+          "loading": "Loading…",
+          "local": "This device",
+          "never": "Never",
+          "remote": "Server",
+          "unavailable": "Unavailable"
+        },
+        "disabled": {
+          "create": {
+            "error_key_taken": "That key is already in use. Pick another, or sign in with it instead.",
+            "key": "Sync key",
+            "shared_note": "Your key is also your recovery — anyone who has it gets full access to the account. A play group can safely share one key.",
+            "submit": "Create account",
+            "title": "Create sync account"
+          },
+          "intro": "Sync keeps your decks, campaigns and folders in step across your devices through an account you control. Your app settings and card collection stay on this device only.",
+          "mode_create": "Create account",
+          "mode_signin": "Sign in",
+          "no_recovery": "There is no email on file, so a lost key cannot be reset. If you lose your key, the account and everything on it are unrecoverable.",
+          "signin": {
+            "error_unknown_key": "No account matches that key.",
+            "key": "Sync key",
+            "note": "Signing in on a device that already has decks merges them into the account.",
+            "submit": "Sign in",
+            "title": "Sign in with an existing key"
+          },
+          "working": "Connecting…"
+        },
+        "enabled": {
+          "count_campaigns": "Campaigns",
+          "count_decks": "Decks",
+          "count_folders": "Folders",
+          "counts": "Synced data",
+          "disable": "Disable on this device",
+          "disable_confirm": "Disable sync on this device? Your data stays on this device and on the server.",
+          "disable_delete": "Disable & delete server data",
+          "disable_delete_confirm": "Delete all synced data from the server and disable sync on this device? Other devices keep their local copies but stop syncing. This cannot be undone.",
+          "disabled_toast": "Sync disabled on this device.",
+          "key": "Sync key",
+          "last_synced": "Last synced",
+          "last_synced_never": "Not yet synced",
+          "link_hint": "To link another device, sign in there with the same sync key. No other setup is needed.",
+          "sync_now": "Sync now",
+          "syncing": "Syncing…"
+        },
+        "error": {
+          "generic": "Last sync failed: {{error}}",
+          "offline": "You appear to be offline. Sync will resume automatically once you reconnect.",
+          "version_blocked": "This app is out of date. The server has newer data this version cannot read — update the app to continue syncing. Your local data is safe and nothing is uploaded meanwhile."
+        },
+        "first_sync": {
+          "campaigns_one": "{{count}} campaign",
+          "campaigns_other": "{{count}} campaigns",
+          "conflicts_note": "A conflicted copy shares its decks with the original until you tidy them up.",
+          "conflicts_one": "{{count}} conflicted copy was created where the same item had changed in two places.",
+          "conflicts_other": "{{count}} conflicted copies were created where the same items had changed in two places.",
+          "decks_one": "{{count}} deck",
+          "decks_other": "{{count}} decks",
+          "summary": "Synced {{decks}} and {{campaigns}}.",
+          "title": "Sync enabled"
+        },
+        "recovery": {
+          "cancel": "Cancel",
+          "confirm": "Continue",
+          "help": "Use these if sync looks wrong — for example after restoring a backup. Each replaces one side completely.",
+          "pull": "Replace local copy with remote",
+          "pull_description": "This device's decks, campaigns and folders are replaced with the server's copy. Changes made only on this device are lost.",
+          "pull_success": "Local copy replaced with the server copy.",
+          "pull_title": "Replace local copy with remote",
+          "push": "Push local copy to remote",
+          "push_description": "Every linked device converges on the copy currently on this device. Newer changes on other devices are overwritten.",
+          "push_success": "Local copy pushed to the server.",
+          "push_title": "Push local copy to remote",
+          "title": "Recovery",
+          "working": "Working…"
+        },
+        "status": {
+          "error": "Sync error — open settings for details",
+          "idle": "Sync up to date",
+          "last_synced": "Last synced {{time}}",
+          "offline": "Offline — changes will sync when you reconnect",
+          "reauth_required": "Sign in again to keep syncing",
+          "syncing": "Syncing…",
+          "version_blocked": "Update the app to continue syncing"
+        },
+        "title": "Sync"
+      },
       "title": "Ustawienia"
+    },
+    "sync": {
+      "conflicted_copy": "{{name}} (conflicted copy)"
     },
     "ui": {
       "cards_combobox": {

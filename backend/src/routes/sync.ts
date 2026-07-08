@@ -42,9 +42,9 @@ const MAX_ENTITY_BYTES = 256 * 1024;
 const ACCOUNT_CREATE_CAPACITY = 5;
 const ACCOUNT_CREATE_REFILL_MS = 60_000;
 
-// Client-derived tokens make online guessing a real attack (the client's
-// 600k-round PBKDF2 only slows *offline* cracking of a leaked DB) — lock an
-// IP out after 10 consecutive failed-auth responses across all sync routes.
+// Tokens are plain hashes of a user-chosen sync key, so online guessing is a
+// real attack — lock an IP out after 10 consecutive failed-auth responses
+// across all sync routes.
 const AUTH_FAILURE_THRESHOLD = 10;
 const AUTH_FAILURE_COOLDOWN_MS = 15 * 60_000;
 

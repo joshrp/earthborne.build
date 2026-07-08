@@ -65,9 +65,7 @@ function ServerConnect() {
   const linkSyncAccount = useStore((state) => state.linkSyncAccount);
 
   const [mode, setMode] = useState<ConnectMode>("create");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,20 +74,15 @@ function ServerConnect() {
 
     setError(null);
 
-    if (mode === "create" && password !== confirmPassword) {
-      setError(t("settings.sync.disabled.create.password_mismatch"));
-      return;
-    }
-
     setBusy(true);
     // Snapshot before the merge so the completion summary can attribute newly
     // created conflicted copies (the engine surfaces no explicit count).
     const before = firstSyncBaseline(useStore.getState());
     try {
       if (mode === "create") {
-        await createSyncAccount(username, password);
+        await createSyncAccount(key);
       } else {
-        await linkSyncAccount(username, password);
+        await linkSyncAccount(key);
       }
       // Success re-renders the section into its enabled state.
       const summary = firstSyncSummary(useStore.getState(), before, t);
@@ -101,9 +94,9 @@ function ServerConnect() {
     } catch (err) {
       if (err instanceof SyncError) {
         setError(
-          err.code === "username_taken"
-            ? t("settings.sync.disabled.create.error_username_taken")
-            : t("settings.sync.disabled.signin.error_invalid_credentials"),
+          err.code === "key_taken"
+            ? t("settings.sync.disabled.create.error_key_taken")
+            : t("settings.sync.disabled.signin.error_unknown_key"),
         );
       } else {
         setError(
@@ -115,17 +108,7 @@ function ServerConnect() {
     } finally {
       setBusy(false);
     }
-  }, [
-    busy,
-    mode,
-    username,
-    password,
-    confirmPassword,
-    createSyncAccount,
-    linkSyncAccount,
-    toast,
-    t,
-  ]);
+  }, [busy, mode, key, createSyncAccount, linkSyncAccount, toast, t]);
 
   const onKeyDown = useCallback(
     (evt: React.KeyboardEvent) => {
@@ -165,45 +148,17 @@ function ServerConnect() {
       {/** biome-ignore lint/a11y/noStaticElementInteractions: Enter handling for inputs nested in the settings form. */}
       <div className={css["form"]} onKeyDown={onKeyDown}>
         <Field full padded>
-          <FieldLabel htmlFor="sync-username">
-            {t(`settings.sync.disabled.${mode}.username`)}
+          <FieldLabel htmlFor="sync-key">
+            {t(`settings.sync.disabled.${mode}.key`)}
           </FieldLabel>
           <input
-            autoComplete="username"
-            id="sync-username"
-            onChange={(evt) => setUsername(evt.target.value)}
+            autoComplete="off"
+            id="sync-key"
+            onChange={(evt) => setKey(evt.target.value)}
             type="text"
-            value={username}
+            value={key}
           />
         </Field>
-        <Field full padded>
-          <FieldLabel htmlFor="sync-password">
-            {t(`settings.sync.disabled.${mode}.password`)}
-          </FieldLabel>
-          <input
-            autoComplete={
-              mode === "create" ? "new-password" : "current-password"
-            }
-            id="sync-password"
-            onChange={(evt) => setPassword(evt.target.value)}
-            type="password"
-            value={password}
-          />
-        </Field>
-        {mode === "create" && (
-          <Field full padded>
-            <FieldLabel htmlFor="sync-confirm-password">
-              {t("settings.sync.disabled.create.confirm_password")}
-            </FieldLabel>
-            <input
-              autoComplete="new-password"
-              id="sync-confirm-password"
-              onChange={(evt) => setConfirmPassword(evt.target.value)}
-              type="password"
-              value={confirmPassword}
-            />
-          </Field>
-        )}
       </div>
 
       {error && (
@@ -220,7 +175,7 @@ function ServerConnect() {
 
       <div className={css["actions"]}>
         <Button
-          disabled={busy || !username || !password}
+          disabled={busy || !key.trim()}
           onClick={() => void submit()}
           variant="primary"
         >
@@ -301,9 +256,9 @@ function SyncEnabled({ sync }: { sync: SyncState }) {
       <div className={css["meta"]}>
         <div className={css["meta-row"]}>
           <span className={css["meta-label"]}>
-            {t("settings.sync.enabled.username")}
+            {t("settings.sync.enabled.key")}
           </span>
-          <span>{sync.username}</span>
+          <span>{sync.key}</span>
         </div>
         <div className={css["meta-row"]}>
           <span className={css["meta-label"]}>
